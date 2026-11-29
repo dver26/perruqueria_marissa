@@ -15,11 +15,13 @@ const horariTorns = {
 }
 
 function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia }) {
-  const { resultat, error } = useJornades(data, 1, tornSeleccionat)
+  const { resultat, error } = useJornades(data, 1, tornSeleccionat, { perData: resum })
   if (error) return <p className='visor-estat' role='alert'>No s’han pogut carregar els horaris.</p>
   if (!resultat) return <p className='visor-estat' role='status'>Carregant els horaris…</p>
   const { dies: [{ jornada }] } = resultat
-  if (!jornada.length) return <p className='visor-estat'>No hi ha treballadores actives.</p>
+  if (!jornada.length) return <p className='visor-estat'>
+    {resum ? 'No hi ha torns disponibles ni cites per a aquest dia.' : 'No hi ha treballadores actives.'}
+  </p>
 
   const franges = jornada.flatMap(({ torns, ocupades }) => [...torns, ...ocupades])
   const limits = horariTorns[tornSeleccionat]

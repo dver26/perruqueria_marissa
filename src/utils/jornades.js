@@ -67,15 +67,18 @@ function tornsDeLaTreballadora(horaris, tornSeleccionat) {
     .sort((a, b) => a.inici - b.inici)
 }
 
-export async function carregarJornades(data, nombreDies, tornSeleccionat, signal) {
+export async function carregarJornades(data, nombreDies, tornSeleccionat, signal, { perData = false } = {}) {
   const primerDia = formatDataLocal.format(data)
   const limit = formatDataLocal.format(sumarDies(data, nombreDies))
   const dates = Array.from({ length: nombreDies }, (_, index) => sumarDies(data, index))
   const diesSetmana = dates.flatMap((dia) => dia.getDay() === 0 ? [0, 7] : [dia.getDay()])
+  const consultaEmpleats = supabase.from(TAULES.EMPLEADOS).select('id,nombre').is('fecha_baja', null)
+  const filtreEmpleats = perData
+    ? consultaEmpleats.or('activo.eq.true,inactivo_por_ausencia.eq.true')
+    : consultaEmpleats.eq('activo', true)
 
   const [empleats, horaris, absencies, cites] = await Promise.all([
-    supabase.from(TAULES.EMPLEADOS).select('id,nombre').eq('activo', true).is('fecha_baja', null)
-      .order('nombre').abortSignal(signal),
+    filtreEmpleats.order('nombre').abortSignal(signal),
     supabase.from(TAULES.HORARIOS_EMPLEADOS)
       .select('empleado_id,dia_semana,hora_inicio_manana,hora_fin_manana,hora_inicio_tarde,hora_fin_tarde')
       .in('dia_semana', diesSetmana).abortSignal(signal),
@@ -113,7 +116,9 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
         .flatMap((franja) => torns.map((torn) => retallarFranja(franja, torn.inici, torn.fi))).filter(teDurada)
 
       return { id, nom, torns, absencies: absenciesDia, ocupades }
-    })
+    }).filter(({ torns, absencies, ocupades }) =>
+      !perData || ocupades.length > 0 || frangesLliures({ torns, absencies, ocupades: [] }).length > 0
+    )
   }))
 
   return { treballadores, dies }
