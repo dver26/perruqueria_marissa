@@ -14,7 +14,7 @@ const horariTorns = {
   [TORNS.INDIFERENT]: { etiqueta: 'Tot el dia', inici: 8 * 60, fi: 20 * 60 }
 }
 
-function HorarisDia({ data, tornSeleccionat, resum }) {
+function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia }) {
   const { resultat, error } = useJornades(data, 1, tornSeleccionat)
   if (error) return <p className='visor-estat' role='alert'>No s’han pogut carregar els horaris.</p>
   if (!resultat) return <p className='visor-estat' role='status'>Carregant els horaris…</p>
@@ -45,7 +45,7 @@ function HorarisDia({ data, tornSeleccionat, resum }) {
 
   return (
     <section className='visor-horaris' aria-label='Horaris de les treballadores'>
-      {!resum && <ConfirmarReserva data={data} jornada={jornada} />}
+      {!resum && <ConfirmarReserva data={data} jornada={jornada} onCanviarDia={onCanviarDia} />}
       <div className='visor-jornada' style={{ '--columnes-visor': jornada.length }}
         tabIndex={resum ? 0 : undefined} role={resum ? 'region' : undefined}
         aria-label={resum ? 'Horari i feines del dia' : undefined}>
@@ -159,7 +159,8 @@ export default function VisorDia({ resum = false }) {
         </div>
         <h1>{formatData.format(data)}</h1>
       </header>
-      <HorarisDia key={formatDataLocal.format(data)} data={data} tornSeleccionat={tornSeleccionat} resum={resum} />
+      <HorarisDia key={formatDataLocal.format(data)} data={data} tornSeleccionat={tornSeleccionat} resum={resum}
+        onCanviarDia={setData} />
     </main>
   )
 }

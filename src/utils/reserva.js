@@ -1,6 +1,23 @@
-import { frangesLliures, minutsDia } from './jornades.js'
+import { carregarJornades, frangesLliures, minutsDia, sumarDies } from './jornades.js'
 
 const pasHora = 15
+const diesPerConsulta = 7
+export const diesMaximCerca = 90
+
+export async function cercarDiaDisponible(data, { tasques, torn }, direccio, signal) {
+  const anterior = direccio === 'anterior'
+  const teHores = ({ jornada }) => proposarHores(jornada, tasques).length > 0
+  for (let dies = 1; dies <= diesMaximCerca; dies += diesPerConsulta) {
+    const nombreDies = Math.min(diesPerConsulta, diesMaximCerca - dies + 1)
+    const inici = sumarDies(data, anterior ? 1 - dies - nombreDies : dies)
+    const { dies: jornades } = await carregarJornades(inici, nombreDies, torn, signal)
+    signal.throwIfAborted()
+    const coincidencia = anterior ? jornades.findLast(teHores) : jornades.find(teHores)
+    if (coincidencia) return coincidencia.data
+  }
+
+  return null
+}
 
 export function proposarHores(jornada, tasques) {
   const durada = tasques.reduce((total, tasca) => total + tasca.minuts, 0)
