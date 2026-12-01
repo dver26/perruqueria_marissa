@@ -1,4 +1,4 @@
-import { TAULES, TORNS } from './consts.js'
+import { LIMITS_TORNS, TAULES, TORNS } from './consts.js'
 import { supabase } from './supabase.js'
 
 export const formatDataLocal = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short' })
@@ -54,6 +54,7 @@ function citaCancelada(tasca) {
 }
 
 function tornsDeLaTreballadora(horaris, tornSeleccionat) {
+  const { inici: iniciTorn, fi: fiTorn } = LIMITS_TORNS[tornSeleccionat]
   return horaris.flatMap((horari) => {
     const mati = [horari.hora_inicio_manana, horari.hora_fin_manana]
     const tarda = [horari.hora_inicio_tarde, horari.hora_fin_tarde]
@@ -63,11 +64,12 @@ function tornsDeLaTreballadora(horaris, tornSeleccionat) {
   })
     .filter(([inici, fi]) => inici && fi)
     .map(([inici, fi]) => ({ inici: aMinuts(inici), fi: aMinuts(fi) }))
+    .map((franja) => retallarFranja(franja, iniciTorn, fiTorn))
     .filter(teDurada)
     .sort((a, b) => a.inici - b.inici)
 }
 
-export async function carregarJornades(data, nombreDies, tornSeleccionat, signal, { perData = false, incloureMotius = false, citaOmesa = null, totsElsTorns = false } = {}) {
+export async function carregarJornades(data, nombreDies, tornSeleccionat, signal, { perData = false, detallDiari = false, incloureClients = false, citaOmesa = null, totesTreballadores = false } = {}) {
   const primerDia = formatDataLocal.format(data)
   const limit = formatDataLocal.format(sumarDies(data, nombreDies))
   const dates = Array.from({ length: nombreDies }, (_, index) => sumarDies(data, index))
@@ -76,6 +78,9 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
   const filtreEmpleats = perData
     ? consultaEmpleats.or('activo.eq.true,inactivo_por_ausencia.eq.true')
     : consultaEmpleats.eq('activo', true)
+  const campsCita = ['estado']
+  if (detallDiari) campsCita.push('observaciones')
+  if (detallDiari || incloureClients) campsCita.push('clientes(nombre,apellidos)')
 
   const [empleats, horaris, absencies, cites] = await Promise.all([
     filtreEmpleats.order('nombre').abortSignal(signal),
@@ -83,11 +88,11 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
       .select('empleado_id,dia_semana,hora_inicio_manana,hora_fin_manana,hora_inicio_tarde,hora_fin_tarde')
       .in('dia_semana', diesSetmana).abortSignal(signal),
     supabase.from(TAULES.AUSENCIAS_EMPLEADOS)
-      .select(`empleado_id,fecha_inicio,fecha_fin,tipo${incloureMotius ? ',motivo' : ''}`)
+      .select(`empleado_id,fecha_inicio,fecha_fin,tipo${detallDiari ? ',motivo' : ''}`)
       .lt('fecha_inicio', `${limit}T00:00:00`).or(`fecha_fin.is.null,fecha_fin.gt.${primerDia}T00:00:00`)
       .abortSignal(signal),
     supabase.from(TAULES.CITA_TAREAS_EMPLEADOS)
-      .select('empleado_id,cita_tareas!inner(cita_id,fecha_inicio,fecha_fin,estado,tareas(nombre),cita_servicios(servicios(nombre),citas(estado)))')
+      .select(`empleado_id,cita_tareas!inner(cita_id,fecha_inicio,fecha_fin,estado,tareas(nombre),cita_servicios(servicios(nombre),citas(${campsCita.join(',')})))`)
       .lt('cita_tareas.fecha_inicio', `${limit}T00:00:00`)
       .gt('cita_tareas.fecha_fin', `${primerDia}T00:00:00`)
       .abortSignal(signal)
@@ -98,6 +103,7 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
 
   const treballadores = empleats.data.map(({ id, nombre }) => ({ id, nom: nombre }))
   const assignacions = cites.data.filter(({ cita_tareas }) => cita_tareas.cita_id !== citaOmesa && !citaCancelada(cita_tareas))
+  const limits = LIMITS_TORNS[tornSeleccionat]
 
   const dies = dates.map((dataDia) => ({
     data: dataDia,
@@ -106,21 +112,25 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
         horari.empleado_id === id && horari.dia_semana % 7 === dataDia.getDay()
       )
       const torns = tornsDeLaTreballadora(horarisDelDia, tornSeleccionat)
-      const tornsComplets = totsElsTorns ? tornsDeLaTreballadora(horarisDelDia, TORNS.INDIFERENT) : torns
       const absenciesDia = frangesDelDia(absencies.data.filter((absencia) => absencia.empleado_id === id), dataDia)
       const feines = assignacions.filter((assignacio) => assignacio.empleado_id === id).map(({ cita_tareas }) => cita_tareas)
-      const horesOcupades = frangesDelDia(feines, dataDia).map((franja) => ({
-        inici: franja.inici,
-        fi: franja.fi,
-        tasca: franja.tareas?.nombre,
-        servei: franja.cita_servicios?.servicios?.nombre
-      })).sort((a, b) => a.inici - b.inici)
-      const ocupades = totsElsTorns || tornSeleccionat === TORNS.INDIFERENT ? horesOcupades : horesOcupades
-        .flatMap((franja) => torns.map((torn) => retallarFranja(franja, torn.inici, torn.fi))).filter(teDurada)
+      const horesOcupades = frangesDelDia(feines, dataDia).map((franja) => {
+        const cita = franja.cita_servicios?.citas
+        return {
+          inici: franja.inici,
+          fi: franja.fi,
+          citaId: franja.cita_id,
+          tasca: franja.tareas?.nombre,
+          servei: franja.cita_servicios?.servicios?.nombre,
+          nomClient: [cita?.clientes?.nombre, cita?.clientes?.apellidos].filter(Boolean).join(' ').trim(),
+          observacions: cita?.observaciones?.trim()
+        }
+      }).sort((a, b) => a.inici - b.inici)
+      const ocupades = horesOcupades.map((franja) => retallarFranja(franja, limits.inici, limits.fi)).filter(teDurada)
 
-      return { id, nom, torns, tornsComplets, absencies: absenciesDia, ocupades }
+      return { id, nom, torns, absencies: absenciesDia, ocupades }
     }).filter(({ torns, absencies, ocupades }) =>
-      !perData || totsElsTorns || ocupades.length > 0 || absencies.length > 0 ||
+      !perData || totesTreballadores || ocupades.length > 0 || absencies.length > 0 ||
       frangesLliures({ torns, absencies, ocupades: [] }).length > 0
     )
   }))

@@ -199,7 +199,37 @@ body:has(.visor-dia) {
 .visor-clau-torn { background: var(--color-torn); }
 .visor-absencia, .visor-clau-absencia { background: var(--ratlles-absencia); }
 .visor-ocupada, .visor-clau-ocupada { background: var(--color-ocupada); }
-.visor-ocupada { inset-inline: 0.15rem; border: 1px solid #fff9; }
+.visor-ocupada {
+  inset-inline: 0.15rem;
+  display: grid;
+  container: cita-ocupada / size;
+  place-items: center;
+  overflow: hidden;
+  padding-inline: 0.25rem;
+  border: 1px solid #fff9;
+  color: #fff;
+}
+
+.visor-nom-tasca {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(0.5rem, min(94cqh, 10cqw), 0.86rem);
+  font-weight: 600;
+  line-height: 1;
+}
+
+@container cita-ocupada (min-height: 1.55rem) {
+  .visor-nom-tasca {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
 .visor-etiqueta-pista { z-index: 1; color: #453655; font-size: 0.75rem; font-weight: 600; }
 
 .visor-resum-franges {
@@ -256,6 +286,8 @@ body:has(.visor-dia) {
 .visor-confirmar-reserva .visor-dia-disponible:enabled { background: #f6f0ff; color: #533496; }
 .visor-confirmar-reserva button:disabled { opacity: 0.65; }
 .visor-confirmar-reserva p { margin: 0; }
+.visor-inicis-immediats { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.55rem; }
+.visor-confirmar-reserva .visor-inicis-immediats button:enabled { background: #f6f0ff; color: #533496; }
 .visor-avis-cerca:empty { position: absolute; }
 .visor-avis-cerca:not(:empty) { flex-basis: 100%; color: var(--muted-visor); }
 .visor-error-reserva { flex-basis: 100%; color: #8d223d; }
@@ -323,36 +355,38 @@ body:has(.visor-dia) {
 }
 
 .visor-franja-lliure {
-  display: grid;
-  align-content: start;
-  text-align: start;
-  width: auto;
-  padding: 0 0.2rem;
+  inset-inline: 0;
+  padding: 0;
   border: 0;
-  background: #d3ebff;
-  color: #123d66;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: crosshair;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .visor-franja-lliure:hover, .visor-franja-lliure:focus-visible {
-  outline: 2px solid #185a9a;
+  outline: 2px solid #fff;
   outline-offset: -2px;
-  background: #abe0ff;
 }
 
 .visor-assignada {
   display: grid;
   place-items: center;
-  background: #145386;
+  border: 1px solid #fff;
+  background: var(--color-torn);
   color: #fff;
   font-size: 0.72rem;
 }
 
-.visor-franja-lliure-clau { background: #d3ebff; border: 1px solid #185a9a; }
 .visor-pas-reserva, .visor-tasques-triades { flex-basis: 100%; }
+.visor-camp-observacions { display: grid; gap: 0.4rem; }
+.visor-camp-observacions textarea {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #d9cbee;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
 .visor-tasques-triades { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
 .visor-dia:not(.visor-diari) .visor-jornada { overflow: auto; }
 .visor-dia:not(.visor-diari) .visor-tauler {

@@ -10,6 +10,7 @@ const estadoInicial = {
   servicios: [],
   client: null,
   treballador: null,
+  idTreballadoraCalendari: null,
   altaHorari: false,
   ...RESERVA_BUIDA
 }

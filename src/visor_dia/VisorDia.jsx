@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppContext } from '../context/useAppContext.js'
-import { ACTIONS, PANTALLAS, TORNS } from '../utils/consts.js'
+import { ACTIONS, LIMITS_TORNS, PANTALLAS, TORNS } from '../utils/consts.js'
 import { formatDataLocal, formatFranja, formatHora, minutsDia, retallarFranja, sumarDies, teDurada } from '../utils/jornades.js'
 import { useJornades } from '../utils/useJornades.js'
 import ConfirmarReserva from './ConfirmarReserva.jsx'
@@ -11,47 +11,50 @@ import './VisorDia.css'
 const formatData = new Intl.DateTimeFormat('ca-ES', { dateStyle: 'full' })
 const pasEscala = 30
 const horariTorns = {
-  [TORNS.MATI]: { etiqueta: 'Matí', inici: 8 * 60, fi: 14 * 60 },
-  [TORNS.TARDA]: { etiqueta: 'Tarda', inici: 14 * 60, fi: 20 * 60 },
+  [TORNS.MATI]: { etiqueta: 'Matí', inici: 8 * 60, fi: LIMITS_TORNS[TORNS.MATI].fi },
+  [TORNS.TARDA]: { etiqueta: 'Tarda', inici: LIMITS_TORNS[TORNS.TARDA].inici, fi: 20 * 60 },
   [TORNS.INDIFERENT]: { etiqueta: 'Tot el dia', inici: 8 * 60, fi: 20 * 60 }
 }
 
 function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia, onCanviarOcupat }) {
   const { state } = useAppContext()
   const [revisio, setRevisio] = useState(0)
+  const idTreballadora = resum && !state.setmanaOrigenResum ? state.idTreballadoraCalendari : null
   const { resultat, error } = useJornades(data, 1, tornSeleccionat, {
-    perData: true, incloureMotius: resum, citaOmesa: state.citaOriginal, totsElsTorns: !resum, revisio
+    perData: true, detallDiari: resum, incloureClients: true, citaOmesa: state.citaOriginal,
+    totesTreballadores: !resum || Boolean(idTreballadora), revisio
   })
   if (error) return <p className='visor-estat' role='alert'>No s’han pogut carregar els horaris.</p>
   if (!resultat) return <p className='visor-estat' role='status'>Carregant els horaris…</p>
   const { dies: [{ jornada }] } = resultat
-  return <GraellaDia data={data} jornada={jornada} resum={resum} tornSeleccionat={tornSeleccionat}
+  const horaris = idTreballadora ? jornada.filter(({ id }) => id === idTreballadora) : jornada
+  const idsCites = idTreballadora ? new Set(horaris.flatMap(({ ocupades }) => ocupades.map(({ citaId }) => citaId))) : null
+  return <GraellaDia data={data} jornada={horaris} idsCites={idsCites} resum={resum} tornSeleccionat={tornSeleccionat}
     onCanviarDia={onCanviarDia} onCanviarOcupat={onCanviarOcupat} revisio={revisio}
     onEliminada={() => setRevisio((revisio) => revisio + 1)} />
 }
 
-function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCanviarOcupat, onEliminada, revisio }) {
+function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviarDia, onCanviarOcupat, onEliminada, revisio }) {
   const { state } = useAppContext()
   const [passos, setPassos] = useState([])
   const assignacions = passos.flat()
   const configuracio = state.configuracioReserva
-  const pas = !resum && configuracio ? prepararPas(configuracio.tasques, assignacions, jornada) : null
+  const pas = !resum && configuracio ? prepararPas(configuracio.tasques, assignacions, jornada, tornSeleccionat) : null
+  const inicisImmediats = pas?.opcions.filter(({ despresDeCita, despresDelPas }) => despresDeCita || despresDelPas).map((franja) => ({
+    ...franja, nom: jornada.find(({ id }) => id === franja.id).nom
+  })) ?? []
 
-  function triarHora(event, franja) {
-    const caixa = event.currentTarget.getBoundingClientRect()
-    const posicio = event.detail && caixa.height ? (event.clientY - caixa.top) / caixa.height : 0
-    const minut = Math.max(franja.minim, Math.min(franja.maxim,
-      franja.minim + Math.floor(posicio * (franja.maxim + 1 - franja.minim))))
-    const assignades = assignarPas(pas, franja.id, minut)
+  function triarFranja(franja) {
+    const assignades = assignarPas(pas, franja.id, franja.inici)
     if (assignades.length) setPassos([...passos, assignades])
   }
 
-  const franges = jornada.flatMap(({ tornsComplets, ocupades }) => [...tornsComplets, ...ocupades])
+  const franges = jornada.flatMap(({ torns, ocupades }) => [...torns, ...ocupades])
   const limits = horariTorns[tornSeleccionat]
   const primerMinut = franges.length ? Math.min(...franges.map((franja) => franja.inici)) : limits.inici
   const ultimMinut = franges.length ? Math.max(...franges.map((franja) => franja.fi)) : limits.fi
-  const inici = Math.floor(primerMinut / pasEscala) * pasEscala
-  const fi = Math.ceil(ultimMinut / pasEscala) * pasEscala
+  const inici = tornSeleccionat === TORNS.TARDA ? limits.inici : Math.floor(primerMinut / pasEscala) * pasEscala
+  const fi = tornSeleccionat === TORNS.MATI ? limits.fi : Math.ceil(ultimMinut / pasEscala) * pasEscala
   const percentatge = (valor) => `${(valor - inici) / (fi - inici) * 100}%`
   const marques = Array.from({ length: (fi - inici) / pasEscala + 1 }, (_, i) => inici + i * pasEscala)
   const densitatEscala = marques.length > 17 ? 'alta' : marques.length > 11 ? 'mitjana' : 'baixa'
@@ -71,6 +74,7 @@ function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCan
   return (
     <section className='visor-horaris' aria-label='Horaris de les treballadores'>
       {!resum && configuracio && <ConfirmarReserva data={data} pas={pas} assignacions={assignacions}
+        inicisImmediats={inicisImmediats} onTriarFranja={triarFranja}
         onDesfer={() => setPassos(passos.slice(0, -1))} onCanviarDia={onCanviarDia} />}
       {!jornada.length && <p className='visor-estat'>No hi ha torns disponibles per a aquest dia.</p>}
       <div className='visor-jornada' style={{ '--columnes-visor': Math.max(1, jornada.length) }}
@@ -79,7 +83,7 @@ function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCan
         {jornada.length > 0 && <div className='visor-tauler' style={{ '--pas-escala': percentatge(inici + pasEscala), '--trams-visor': marques.length - 1 }}>
           {!resum && escalaHoraria}
           <ul className='visor-treballadores'>
-            {jornada.map(({ id, nom, tornsComplets: torns, absencies, ocupades }) => {
+            {jornada.map(({ id, nom, torns, absencies, ocupades }) => {
               const festa = absencies.some(({ tipo, inici, fi }) => tipo === 'vacaciones' && (resum || (inici === 0 && fi === minutsDia)))
               const absenciesVisibles = festa ? [] : absencies
                 .map((franja) => retallarFranja(franja, inici, fi)).filter(teDurada)
@@ -108,23 +112,22 @@ function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCan
                     ))}
                     {pas?.opcions.filter((franja) => franja.id === id).map((franja, index) => (
                       <button key={index} type='button' className='visor-franja-lliure'
-                        disabled={state.guardantReserva} onClick={(event) => triarHora(event, franja)}
-                        style={situarFranja({ inici: franja.minim, fi: franja.maxim + 1 })}
-                        aria-label={`${pas.tasca.nom} amb ${nom}. Inici disponible entre ${formatHora(franja.minim)} i ${formatHora(franja.maxim)}`}>
-                        {formatHora(franja.minim)}
-                      </button>
+                        disabled={state.guardantReserva} onClick={() => triarFranja(franja)}
+                        style={situarFranja(franja)} title={formatHora(franja.inici)}
+                        aria-label={`${pas.tasca.nom} amb ${nom} a les ${formatHora(franja.inici)}`} />
                     ))}
                     {assignacions.filter(({ empleado_id }) => empleado_id === id).map((franja) => (
                       <span key={franja.tarea_id} className='visor-assignada' style={situarFranja(franja)}>
                         {configuracio.tasques.find(({ id }) => id === franja.tarea_id)?.nom}
                       </span>
                     ))}
-                    {ocupades.map((franja, i) => (
-                      <span className='visor-ocupada' key={i} style={situarFranja(franja)}
-                        title={`${franja.tasca ?? 'Cita'} · ${formatFranja(franja)}`} aria-hidden='true'>
-                        {resum && <span className='visor-nom-tasca'>{franja.tasca ?? 'Cita'}</span>}
+                    {ocupades.map((franja, i) => {
+                      const etiqueta = [franja.nomClient, franja.tasca ?? 'Cita'].filter(Boolean).join(' · ')
+                      return <span className='visor-ocupada' key={i} style={situarFranja(franja)}
+                        title={`${etiqueta} · ${formatFranja(franja)}`} aria-hidden={resum || undefined}>
+                        <span className='visor-nom-tasca'>{etiqueta}</span>
                       </span>
-                    ))}
+                    })}
                     {etiquetaPista && <span className='visor-etiqueta-pista'>{etiquetaPista}</span>}
                   </div>
                   {((!festa && (torns.length > 0 || absenciesVisibles.length > 0)) || ocupades.length > 0) && (
@@ -145,7 +148,7 @@ function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCan
         </div>}
         {resum && <>
           {revisio > 0 && <p className='visor-cita-eliminada' role='status'>Cita eliminada.</p>}
-          <CitesDia data={data} onEliminada={onEliminada} onCanviarOcupat={onCanviarOcupat} />
+          <CitesDia data={data} idsCites={idsCites} onEliminada={onEliminada} onCanviarOcupat={onCanviarOcupat} />
         </>}
         {resum && jornada.length > 0 && (
           <section className='visor-detall'>
@@ -160,7 +163,9 @@ function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCan
                         <li key={i}>
                           <time>{formatFranja(franja)}</time>
                           <strong>{franja.tasca ?? 'Cita'}</strong>
+                          {franja.nomClient && <span className='visor-feina-client'>{franja.nomClient}</span>}
                           {franja.servei && franja.servei !== franja.tasca && <span>{franja.servei}</span>}
+                          {franja.observacions && <span className='visor-feina-observacions'>Observacions · {franja.observacions}</span>}
                         </li>
                       ))}
                     </ul>
@@ -172,7 +177,6 @@ function GraellaDia({ data, jornada, resum, tornSeleccionat, onCanviarDia, onCan
         )}
       </div>
       <div className='visor-llegenda' aria-label='Llegenda'>
-        {!resum && <span><i className='visor-franja-lliure-clau' />Inici disponible</span>}
         <span><i className='visor-clau-torn' />Horari de treball</span>
         <span><i className='visor-clau-ocupada' />Cita ocupada</span>
         <span><i className='visor-clau-absencia' />Absència</span>

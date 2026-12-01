@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import './Confirmacio.css'
 
-export default function Confirmacio({ titol, children, confirmar, ocupat = false, error, onConfirmar, onCancelar }) {
+export default function Confirmacio({ titol, children, confirmar, alternativa, textCancelar = 'Cancel·lar', ocupat = false, error, onConfirmar, onCancelar }) {
   const dialog = useRef(null)
   const cancelar = useRef(null)
   const id = useId()
@@ -30,7 +30,8 @@ export default function Confirmacio({ titol, children, confirmar, ocupat = false
         <div id={`${id}-text`} className='confirmacio-text'>{children}</div>
         {error && <p className='confirmacio-error' role='alert'>{error}</p>}
         <div className='confirmacio-botons'>
-          <button ref={cancelar} type='button' disabled={ocupat} onClick={onCancelar}>Cancel·lar</button>
+          <button ref={cancelar} type='button' disabled={ocupat} onClick={onCancelar}>{textCancelar}</button>
+          {alternativa && <button type='button' disabled={ocupat} onClick={alternativa.onClick}>{alternativa.etiqueta}</button>}
           <button type='button' className='confirmacio-acceptar' disabled={ocupat} onClick={onConfirmar}>
             {ocupat ? 'Guardant…' : confirmar}
           </button>

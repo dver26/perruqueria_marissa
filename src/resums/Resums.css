@@ -95,36 +95,6 @@
 
 .visor-diari .visor-text-absencia { overflow-wrap: anywhere; }
 
-.visor-diari .visor-ocupada {
-  display: grid;
-  container-type: size;
-  place-items: center;
-  overflow: hidden;
-  padding-inline: 0.25rem;
-  color: #fff;
-}
-
-.visor-nom-tasca {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: clamp(0.5rem, min(94cqh, 10cqw), 0.86rem);
-  font-weight: 600;
-  line-height: 1;
-}
-
-@container (min-height: 1.55rem) {
-  .visor-nom-tasca {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: center;
-  }
-}
-
 .visor-detall {
   padding: 0.65rem 0 0.25rem;
   border-top: 1px solid var(--vora-visor);
@@ -162,6 +132,8 @@
 
 .visor-feines time { color: #8d223d; font-variant-numeric: tabular-nums; }
 .visor-feines li > span { color: #665a78; font-size: 0.7rem; }
+.visor-feines li > .visor-feina-client { color: #453655; font-weight: 600; }
+.visor-feina-observacions { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 body:has(.resum-setmanal) { overflow: auto; }
 #root:has(> .resum-setmanal) { height: auto; min-height: 100dvh; overflow: visible; }

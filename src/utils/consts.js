@@ -34,12 +34,19 @@ export const TORNS = {
   INDIFERENT: 'indiferent'
 }
 
+export const LIMITS_TORNS = {
+  [TORNS.MATI]: { inici: 0, fi: 14 * 60 },
+  [TORNS.TARDA]: { inici: 15 * 60, fi: 24 * 60 },
+  [TORNS.INDIFERENT]: { inici: 0, fi: 24 * 60 }
+}
+
 export const RESERVA_BUIDA = {
   nomClientReserva: null,
   idClientReserva: null,
   idReserva: null,
   citaOriginal: null,
   revisioCitaOriginal: null,
+  nomesHorari: false,
   servei: null,
   configuracioReserva: null,
   guardantReserva: false

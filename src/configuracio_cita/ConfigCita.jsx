@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAppContext } from '../context/useAppContext'
-import { supabase } from '../utils/supabase'
-import { ACTIONS, PANTALLAS, TAULES, TORNS } from '../utils/consts.js'
+import { ACTIONS, PANTALLAS, TORNS } from '../utils/consts.js'
+import { carregarCatalegReserva } from '../utils/catalegReserva.js'
 import { minutsDia } from '../utils/jornades.js'
 import './ConfigCita.css'
 
@@ -25,31 +25,7 @@ const ConfigCita = () => {
     const control = new AbortController()
     const signal = control.signal
 
-    async function carregar() {
-      const tasques = await supabase.from(TAULES.TAREAS).select('id,nombre,servicio_id')
-        .in('servicio_id', serveis ?? [idServei]).order('orden').order('id').abortSignal(signal)
-      if (tasques.error) throw tasques.error
-      if (!tasques.data.length) return []
-
-      const ids = tasques.data.map(({ id }) => id)
-      const [duracions, assignacions] = await Promise.all([
-        supabase.from(TAULES.DURACIONS).select('tarea_id,duracio_minuts')
-          .in('tarea_id', ids).order('duracio_minuts').abortSignal(signal),
-        supabase.from(TAULES.EMPLEADO_TAREAS).select('tarea_id,empleado_id')
-          .in('tarea_id', ids).abortSignal(signal)
-      ])
-      if (duracions.error || assignacions.error) throw duracions.error ?? assignacions.error
-
-      return (serveis ?? [idServei]).flatMap((id) => tasques.data.filter((tasca) => tasca.servicio_id === id)).map(({ id, nombre }) => ({
-        id,
-        nom: nombre,
-        habituals: duracions.data.filter(({ tarea_id }) => tarea_id === id).map(({ duracio_minuts }) => duracio_minuts),
-        requereixTreballadora: !/^exposici[oó]n?(?:\s|$)/i.test(nombre),
-        candidates: assignacions.data.filter(({ tarea_id }) => tarea_id === id).map(({ empleado_id }) => empleado_id)
-      }))
-    }
-
-    carregar().then((tasques) => {
+    carregarCatalegReserva(serveis ?? [idServei], signal).then((tasques) => {
       if (!signal.aborted) setCataleg(tasques)
     }).catch((error) => {
       if (signal.aborted) return
