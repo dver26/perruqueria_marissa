@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fetchTabla, InsertTabla, UpdateTabla } from '../utils/supabase.js'
 import { guardarPersona, prepararPersona } from '../utils/persones.js'
+import { carregarTasquesTreballador, guardarTreballador } from '../utils/tasquesTreballador.js'
 import './FormulariPersona.css'
 
 // Comparte las comprobaciones y el aspecto de los formularios de clientes y trabajadores.
@@ -16,6 +17,18 @@ export default function FormulariPersona({ persona, treballador = false, onGuard
   const [guardando, setGuardando] = useState(false)
   const [duplicats, setDuplicats] = useState([])
   const [anterior, setAnterior] = useState(null)
+  const [tasques, setTasques] = useState(null)
+  const [reintent, setReintent] = useState(0)
+  const idTreballador = persona?.id ?? anterior?.id ?? null
+  const tasquesPreparades = !treballador || (tasques?.empleadoId === idTreballador && !tasques.error)
+  useEffect(() => {
+    if (!treballador) return
+    const controller = new AbortController()
+    carregarTasquesTreballador(idTreballador, controller.signal)
+      .then(dades => { if (!controller.signal.aborted) setTasques({ ...dades, empleadoId: idTreballador }) })
+      .catch(() => { if (!controller.signal.aborted) setTasques({ empleadoId: idTreballador, error: true }) })
+    return () => controller.abort()
+  }, [treballador, idTreballador, reintent])
   const bloquejat = useRef(false)
   const titol = `${persona ? 'Editar' : 'Crear'} ${treballador ? 'Treballador' : 'Client'}`
   const recuperables = treballador && !persona && !anterior ? duplicats.filter(p => p.fecha_baja) : []
@@ -29,16 +42,19 @@ export default function FormulariPersona({ persona, treballador = false, onGuard
 
   // Valida, avisa de duplicados y sale solo cuando el guardado ha ido bien.
   const handleGuardar = async (confirmat = false) => {
-    if (bloquejat.current) return
+    if (bloquejat.current || !tasquesPreparades) return
     bloquejat.current = true
     setGuardando(true)
     setError('')
     try {
       const dades = prepararPersona(formulari)
+      if (treballador) dades.tasques = tasques.seleccionades
       const resultat = await guardarPersona({
         tabla: treballador ? 'empleados' : 'clientes', dades, persona: persona ?? (treballador ? anterior : null), confirmat,
         reactivar: treballador && !!anterior,
-        consultar: fetchTabla, insertar: InsertTabla, actualizar: UpdateTabla
+        consultar: fetchTabla,
+        insertar: treballador ? (_, fila) => guardarTreballador(fila) : InsertTabla,
+        actualizar: treballador ? (_, fila) => guardarTreballador(fila) : UpdateTabla
       })
       if (resultat.duplicats) {
         setDuplicats(resultat.duplicats)
@@ -102,11 +118,30 @@ export default function FormulariPersona({ persona, treballador = false, onGuard
           </label>
         )}
         {treballador && persona?.en_vacaciones && <p>El treballador està de vacances i no es pot activar fins que torni.</p>}
+        {treballador && <section className='tasques-treballador' aria-label='Tasques que pot fer'>
+          <h3>Tasques que pot fer</h3>
+          <p>Marca les tasques que pot fer de cada servei. Les exposicions no necessiten treballador.</p>
+          {tasques?.error ? <p role='alert'>No s’han pogut carregar les tasques. <button type='button' onClick={() => setReintent(n => n + 1)}>Tornar a provar</button></p>
+            : !tasquesPreparades ? <p role='status'>Carregant tasques...</p>
+              : <>
+                {tasques.grups.map(grup => <fieldset key={grup.id}>
+                  <legend>{grup.nom}</legend>
+                  {grup.tasques.map(tasca => <label className='tasca-checkbox' key={tasca.id}>
+                    <input type='checkbox' checked={tasques.seleccionades.includes(tasca.id)} onChange={({ target: { checked } }) => {
+                      setTasques(prev => ({ ...prev, seleccionades: checked ? [...prev.seleccionades, tasca.id] : prev.seleccionades.filter(id => id !== tasca.id) }))
+                      setError('')
+                    }} />
+                    <span>{tasca.nombre}</span>
+                  </label>)}
+                </fieldset>)}
+                {!tasques.seleccionades.length && <p role='status'>Sense tasques assignades, no es podrà seleccionar aquest treballador per a les reserves.</p>}
+              </>}
+        </section>}
       </fieldset>
       {error && <p className='mensaje-error' role='alert'>{error}</p>}
       <div className='botons-formulari'>
         <button type='button' onClick={onCancelar} disabled={guardando || duplicats.length > 0}>Cancelar</button>
-        <button type='submit' className='boto-guardar' disabled={guardando || duplicats.length > 0}>
+        <button type='submit' className='boto-guardar' disabled={guardando || duplicats.length > 0 || !tasquesPreparades}>
           {guardando ? 'Guardant...' : textGuardar}
         </button>
       </div>

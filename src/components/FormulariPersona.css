@@ -15,6 +15,12 @@
 .formulari-persona label { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; font-weight: 600; color: #555; }
 .formulari-persona input, .formulari-persona textarea { padding: .5rem .8rem; border: 1px solid #ccc; border-radius: 6px; font: inherit; box-sizing: border-box; width: 100%; }
 .formulari-persona textarea { resize: vertical; min-height: 70px; }
+.tasques-treballador h3 { margin: 0; font-size: 1rem; }
+.tasques-treballador p { font-weight: 400; }
+.formulari-persona .tasques-treballador fieldset { border: 1px solid #ccc; border-radius: 6px; padding: .8rem; margin-bottom: .8rem; gap: .4rem; }
+.tasques-treballador legend { font-weight: 600; padding-inline: .3rem; }
+.formulari-persona .tasca-checkbox { flex-direction: row; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }
+.formulari-persona .tasca-checkbox input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
 .formulari-persona input:focus, .formulari-persona textarea:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
 .formulari-persona .label-checkbox {
   flex-direction: row;
