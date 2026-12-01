@@ -18,11 +18,6 @@
   cursor: pointer;
 }
 
-.tornar-button.resum-calendari-enrere {
-  position: static;
-  margin: 0.75rem 1rem 1rem;
-}
-
 .visor-diari {
   gap: 0.6rem;
   padding-block: clamp(0.5rem, 1.8dvh, 0.9rem);
@@ -78,6 +73,27 @@
 .visor-diari .visor-inicials { width: 1.3rem; font-size: 0.7rem; }
 .visor-diari .visor-persona h2 { font-size: 0.82rem; }
 .visor-diari .visor-torn { background-size: 100% var(--pas-escala), auto; }
+
+.visor-diari .visor-absencia {
+  display: grid;
+  container-type: size;
+  place-items: center;
+  overflow: hidden;
+  padding-inline: 0.25rem;
+}
+
+.visor-motiu-absencia {
+  max-width: 100%;
+  overflow: hidden;
+  color: #543122;
+  font-size: clamp(0.65rem, 9cqw, 0.9rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visor-diari .visor-text-absencia { overflow-wrap: anywhere; }
 
 .visor-diari .visor-ocupada {
   display: grid;

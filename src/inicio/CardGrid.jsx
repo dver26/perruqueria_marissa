@@ -1,6 +1,7 @@
 import { useAppContext } from '../context/useAppContext'
 
 import Card from './Card.jsx'
+import Calendari from '../calendari/Calendari.jsx'
 
 import './CardGrid.css'
 
@@ -177,13 +178,8 @@ const CardGrid = () => {
         </button>
         <button className='boto-resum' type='button' onClick={() => dispatch({
           type: ACTIONS.ACTUALITZAR,
-          payload: { pantalla: PANTALLAS.RESUM_DIARI, dataResum: new Date(), setmanaOrigenResum: null }
-        })}>Resum Diari</button>
-        <button className='boto-resum' type='button' onClick={() => dispatch({
-          type: ACTIONS.ACTUALITZAR,
           payload: { pantalla: PANTALLAS.RESUM_SETMANAL, setmanaOrigenResum: null }
         })}>Resum Setmanal</button>
-        <button className='boto-resum' type='button' disabled>Resum Mensual</button>
       </div>
       {state.missatgeReserva && <p className='instruccio-serveis' role='status'>{state.missatgeReserva}</p>}
       {panellC && (
@@ -262,12 +258,11 @@ const CardGrid = () => {
 
         </div>
       )}
-      {!state.idClientReserva && <p className='instruccio-serveis'>Per triar un servei, selecciona un client i prem «Reservar Hora».</p>}
-      <div className='container-grid'>
-        {state.servicios.map((servei) => {
-          return <Card key={servei.id} id={servei.id} />
-        })}
-      </div>
+      {state.idClientReserva ? (
+        <div className='container-grid'>
+          {state.servicios.map((servei) => <Card key={servei.id} id={servei.id} />)}
+        </div>
+      ) : <Calendari inici />}
     </div>
   )
 }

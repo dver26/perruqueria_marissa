@@ -312,3 +312,76 @@ body:has(.visor-dia) {
     font-size: clamp(1rem, 2.6vw, 1.45rem);
   }
 }
+
+.visor-franja-lliure, .visor-assignada {
+  position: absolute;
+  inset-inline: 0.15rem;
+  top: var(--inici-franja);
+  bottom: var(--fi-franja);
+  overflow: hidden;
+  border-radius: 0.35rem;
+}
+
+.visor-franja-lliure {
+  display: grid;
+  align-content: start;
+  text-align: start;
+  width: auto;
+  padding: 0 0.2rem;
+  border: 0;
+  background: #d3ebff;
+  color: #123d66;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: crosshair;
+}
+
+.visor-franja-lliure:hover, .visor-franja-lliure:focus-visible {
+  outline: 2px solid #185a9a;
+  outline-offset: -2px;
+  background: #abe0ff;
+}
+
+.visor-assignada {
+  display: grid;
+  place-items: center;
+  background: #145386;
+  color: #fff;
+  font-size: 0.72rem;
+}
+
+.visor-franja-lliure-clau { background: #d3ebff; border: 1px solid #185a9a; }
+.visor-pas-reserva, .visor-tasques-triades { flex-basis: 100%; }
+.visor-tasques-triades { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+.visor-dia:not(.visor-diari) .visor-jornada { overflow: auto; }
+.visor-dia:not(.visor-diari) .visor-tauler {
+  min-height: max(24rem, calc(var(--trams-visor) * 1.15rem + var(--cap-visor) + var(--peu-visor)));
+}
+
+.visor-cites h2 { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.visor-cites p, .visor-cita-eliminada { margin: 0; font-size: 0.8rem; }
+.visor-cites ul { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.visor-cites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #e8e0f0;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+}
+.visor-cites li div { display: grid; gap: 0.15rem; flex: 1 1 12rem; }
+.visor-cites li span { color: #665a78; }
+.visor-cites li button {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid #d9cbee;
+  border-radius: 0.5rem;
+  background: #f6f0ff;
+  color: #382355;
+  font: inherit;
+  cursor: pointer;
+}
+.visor-cites li button + button { color: #8d223d; background: #fbf2f5; }
+.visor-cites li button:disabled { opacity: 0.5; cursor: default; }

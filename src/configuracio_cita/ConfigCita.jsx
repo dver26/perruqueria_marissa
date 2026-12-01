@@ -7,10 +7,13 @@ import './ConfigCita.css'
 
 const PERSONALITZADA = 'personalitzada'
 const INDIFERENT = 'indiferent'
+const treballadoraDisponible = ({ activo, fecha_baja, inactivo_por_ausencia, en_vacaciones }) =>
+  !fecha_baja && (activo || inactivo_por_ausencia || en_vacaciones)
 
 const ConfigCita = () => {
   const { state, dispatch } = useAppContext()
   const idServei = state.servei.id
+  const serveis = state.servei.ids
   const anterior = state.configuracioReserva?.idServei === idServei ? state.configuracioReserva : null
   const [cataleg, setCataleg] = useState(null)
   const [errorCarrega, setErrorCarrega] = useState(false)
@@ -23,8 +26,8 @@ const ConfigCita = () => {
     const signal = control.signal
 
     async function carregar() {
-      const tasques = await supabase.from(TAULES.TAREAS).select('id,nombre')
-        .eq('servicio_id', idServei).order('orden').abortSignal(signal)
+      const tasques = await supabase.from(TAULES.TAREAS).select('id,nombre,servicio_id')
+        .in('servicio_id', serveis ?? [idServei]).order('orden').order('id').abortSignal(signal)
       if (tasques.error) throw tasques.error
       if (!tasques.data.length) return []
 
@@ -37,7 +40,7 @@ const ConfigCita = () => {
       ])
       if (duracions.error || assignacions.error) throw duracions.error ?? assignacions.error
 
-      return tasques.data.map(({ id, nombre }) => ({
+      return (serveis ?? [idServei]).flatMap((id) => tasques.data.filter((tasca) => tasca.servicio_id === id)).map(({ id, nombre }) => ({
         id,
         nom: nombre,
         habituals: duracions.data.filter(({ tarea_id }) => tarea_id === id).map(({ duracio_minuts }) => duracio_minuts),
@@ -54,7 +57,7 @@ const ConfigCita = () => {
       setErrorCarrega(true)
     })
     return () => control.abort()
-  }, [idServei])
+  }, [idServei, serveis])
 
   function opcioDe(tasca) {
     const desada = anterior?.tasques.find(({ id }) => id === tasca.id)
@@ -63,7 +66,9 @@ const ConfigCita = () => {
     return {
       tipus: tasca.habituals.includes(minuts) ? String(minuts) : PERSONALITZADA,
       minuts,
-      treballadora: desada?.treballadoraId ?? INDIFERENT,
+      treballadora: tasca.candidates.includes(desada?.treballadoraId) &&
+        state.empleados.some((persona) => persona.id === desada.treballadoraId && treballadoraDisponible(persona))
+        ? desada.treballadoraId : INDIFERENT,
       ...opcions[tasca.id]
     }
   }
@@ -90,13 +95,13 @@ const ConfigCita = () => {
 
     dispatch({
       type: ACTIONS.ACTUALITZAR,
-      payload: { configuracioReserva: { idServei, tasques, torn }, pantalla: PANTALLAS.CALENDARI, torn }
+      payload: { configuracioReserva: { idServei, serveis: serveis ?? [idServei], tasques, torn }, pantalla: PANTALLAS.CALENDARI, torn }
     })
   }
 
   return (
     <>
-      <button className='tornar-button' type='button' onClick={() => dispatch({
+      <button className='tornar-button' type='button' hidden={Boolean(state.citaOriginal)} onClick={() => dispatch({
         type: ACTIONS.ACTUALITZAR, payload: { pantalla: PANTALLAS.INICIO }
       })}>
         Tornar a Inici
@@ -127,7 +132,7 @@ const ConfigCita = () => {
                     <select aria-label={`Treballadora per a ${tasca.nom}`} value={opcio.treballadora}
                       onChange={({ target: { value } }) => canviarOpcio(tasca, { treballadora: value })}>
                       <option value={INDIFERENT}>Indiferent</option>
-                      {state.empleados.filter(({ id, activo, fecha_baja }) => activo && !fecha_baja && tasca.candidates.includes(id))
+                      {state.empleados.filter((persona) => treballadoraDisponible(persona) && tasca.candidates.includes(persona.id))
                         .map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
                     </select>
                   )}

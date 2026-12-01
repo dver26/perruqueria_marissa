@@ -8,7 +8,6 @@ export const PANTALLAS = {
   EDITAR_CLIENT: 'EDITAR_CLIENT',
   CALENDARI: 'CALENDARI',
   VISOR_DIA: 'VISOR_DIA',
-  RESUM_DIARI: 'RESUM_DIARI',
   RESUM_DIA: 'RESUM_DIA',
   RESUM_SETMANAL: 'RESUM_SETMANAL',
   EDITAR_TREBALLADOR: 'EDITAR_TREBALLADOR',
@@ -39,6 +38,8 @@ export const RESERVA_BUIDA = {
   nomClientReserva: null,
   idClientReserva: null,
   idReserva: null,
+  citaOriginal: null,
+  revisioCitaOriginal: null,
   servei: null,
   configuracioReserva: null,
   guardantReserva: false

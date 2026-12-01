@@ -115,6 +115,82 @@
   color: #d5d2e2;
 }
 
+.calendari-inici {
+  max-width: 840px;
+  margin: 1rem auto;
+  padding: clamp(0.65rem, 3vw, 1.75rem);
+}
+
+.calendari-inici .carrega-baixa { --color-carrega: #d9f3e1; }
+.calendari-inici .carrega-moderada { --color-carrega: #fff3bd; }
+.calendari-inici .carrega-alta { --color-carrega: #ffdec2; }
+.calendari-inici .carrega-molta { --color-carrega: #ffc6ce; }
+.calendari-inici .carrega-sense-horari { --color-carrega: #efedf3; }
+
+.calendari-inici .fc-daygrid-day-frame {
+  min-height: clamp(46px, 9vw, 80px);
+}
+
+.calendari-inici .fc-daygrid-day .fc-daygrid-day-number {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  margin: 2px;
+  border-radius: 8px;
+  background: var(--color-carrega, #fff);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.calendari-inici .fc-daygrid-day:hover .fc-daygrid-day-number {
+  background: var(--color-carrega, #fff);
+  box-shadow: inset 0 0 0 2px #9484c5;
+}
+
+.calendari-inici .fc-day-today .fc-daygrid-day-number,
+.calendari-inici .fc-daygrid-day-number:focus-visible {
+  outline: 2px solid var(--lila-fosc);
+  outline-offset: -2px;
+}
+
+.calendari-inici .fc-daygrid-day.fc-day-other .fc-daygrid-day-number { color: #625a72; }
+
+.calendari-inici .celda-dia {
+  display: grid;
+  justify-items: center;
+  line-height: 1.25;
+}
+
+.ocupacio-dia {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendari-llegenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.calendari-llegenda li { display: flex; align-items: center; gap: 0.35rem; }
+
+.calendari-llegenda li::before {
+  content: '';
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid #82788f;
+  border-radius: 3px;
+  background: var(--color-carrega);
+}
+
+.calendari-estat { margin: 0.6rem 0 0; font-size: 0.8rem; }
+
 /* Esdeveniments */
 .calendari-embolcall .fc-daygrid-event-harness {
   margin-top: 2px !important;

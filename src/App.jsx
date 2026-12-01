@@ -47,7 +47,7 @@ function App() {
       payload: {
         ...RESERVA_BUIDA,
         client: null,
-        pantalla: PANTALLAS.INICIO
+        pantalla: state.citaOriginal ? PANTALLAS.RESUM_DIA : PANTALLAS.INICIO
       }
     })
   }
@@ -58,7 +58,7 @@ function App() {
         <div className='avis-reserva'>
           <span className='avis-reserva-text' role='status'>
             <span className='avis-reserva-client' title={state.nomClientReserva}>
-              <span className='avis-reserva-prefix'>Estàs reservant hora per a </span>
+              <span className='avis-reserva-prefix'>{state.citaOriginal ? 'Estàs editant la cita de ' : 'Estàs reservant hora per a '}</span>
               <strong>{state.nomClientReserva}</strong>
             </span>
             {state.servei?.nombre && (
@@ -89,8 +89,6 @@ function renderPantalla(pantalla) {
       return <Calendari />
     case PANTALLAS.VISOR_DIA:
       return <VisorDia />
-    case PANTALLAS.RESUM_DIARI:
-      return <Calendari resum />
     case PANTALLAS.RESUM_DIA:
       return <VisorDia resum />
     case PANTALLAS.RESUM_SETMANAL:

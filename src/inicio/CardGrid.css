@@ -30,13 +30,8 @@
   transition: background-color 0.2s ease;
 }
 
-.boto-resum:disabled {
-  background-color: #6f6f6f;
-  cursor: default;
-}
-
 .boto-clients:hover,
-.boto-resum:enabled:hover {
+.boto-resum:hover {
   background-color: #333;
 }
 

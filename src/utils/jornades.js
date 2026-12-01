@@ -67,7 +67,7 @@ function tornsDeLaTreballadora(horaris, tornSeleccionat) {
     .sort((a, b) => a.inici - b.inici)
 }
 
-export async function carregarJornades(data, nombreDies, tornSeleccionat, signal, { perData = false } = {}) {
+export async function carregarJornades(data, nombreDies, tornSeleccionat, signal, { perData = false, incloureMotius = false, citaOmesa = null, totsElsTorns = false } = {}) {
   const primerDia = formatDataLocal.format(data)
   const limit = formatDataLocal.format(sumarDies(data, nombreDies))
   const dates = Array.from({ length: nombreDies }, (_, index) => sumarDies(data, index))
@@ -82,11 +82,12 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
     supabase.from(TAULES.HORARIOS_EMPLEADOS)
       .select('empleado_id,dia_semana,hora_inicio_manana,hora_fin_manana,hora_inicio_tarde,hora_fin_tarde')
       .in('dia_semana', diesSetmana).abortSignal(signal),
-    supabase.from(TAULES.AUSENCIAS_EMPLEADOS).select('empleado_id,fecha_inicio,fecha_fin')
+    supabase.from(TAULES.AUSENCIAS_EMPLEADOS)
+      .select(`empleado_id,fecha_inicio,fecha_fin,tipo${incloureMotius ? ',motivo' : ''}`)
       .lt('fecha_inicio', `${limit}T00:00:00`).or(`fecha_fin.is.null,fecha_fin.gt.${primerDia}T00:00:00`)
       .abortSignal(signal),
     supabase.from(TAULES.CITA_TAREAS_EMPLEADOS)
-      .select('empleado_id,cita_tareas!inner(fecha_inicio,fecha_fin,estado,tareas(nombre),cita_servicios(servicios(nombre),citas(estado)))')
+      .select('empleado_id,cita_tareas!inner(cita_id,fecha_inicio,fecha_fin,estado,tareas(nombre),cita_servicios(servicios(nombre),citas(estado)))')
       .lt('cita_tareas.fecha_inicio', `${limit}T00:00:00`)
       .gt('cita_tareas.fecha_fin', `${primerDia}T00:00:00`)
       .abortSignal(signal)
@@ -96,14 +97,16 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
   if (error) throw error
 
   const treballadores = empleats.data.map(({ id, nombre }) => ({ id, nom: nombre }))
-  const assignacions = cites.data.filter(({ cita_tareas }) => !citaCancelada(cita_tareas))
+  const assignacions = cites.data.filter(({ cita_tareas }) => cita_tareas.cita_id !== citaOmesa && !citaCancelada(cita_tareas))
 
   const dies = dates.map((dataDia) => ({
     data: dataDia,
     jornada: treballadores.map(({ id, nom }) => {
-      const torns = tornsDeLaTreballadora(horaris.data.filter((horari) =>
+      const horarisDelDia = horaris.data.filter((horari) =>
         horari.empleado_id === id && horari.dia_semana % 7 === dataDia.getDay()
-      ), tornSeleccionat)
+      )
+      const torns = tornsDeLaTreballadora(horarisDelDia, tornSeleccionat)
+      const tornsComplets = totsElsTorns ? tornsDeLaTreballadora(horarisDelDia, TORNS.INDIFERENT) : torns
       const absenciesDia = frangesDelDia(absencies.data.filter((absencia) => absencia.empleado_id === id), dataDia)
       const feines = assignacions.filter((assignacio) => assignacio.empleado_id === id).map(({ cita_tareas }) => cita_tareas)
       const horesOcupades = frangesDelDia(feines, dataDia).map((franja) => ({
@@ -112,12 +115,13 @@ export async function carregarJornades(data, nombreDies, tornSeleccionat, signal
         tasca: franja.tareas?.nombre,
         servei: franja.cita_servicios?.servicios?.nombre
       })).sort((a, b) => a.inici - b.inici)
-      const ocupades = tornSeleccionat === TORNS.INDIFERENT ? horesOcupades : horesOcupades
+      const ocupades = totsElsTorns || tornSeleccionat === TORNS.INDIFERENT ? horesOcupades : horesOcupades
         .flatMap((franja) => torns.map((torn) => retallarFranja(franja, torn.inici, torn.fi))).filter(teDurada)
 
-      return { id, nom, torns, absencies: absenciesDia, ocupades }
+      return { id, nom, torns, tornsComplets, absencies: absenciesDia, ocupades }
     }).filter(({ torns, absencies, ocupades }) =>
-      !perData || ocupades.length > 0 || frangesLliures({ torns, absencies, ocupades: [] }).length > 0
+      !perData || totsElsTorns || ocupades.length > 0 || absencies.length > 0 ||
+      frangesLliures({ torns, absencies, ocupades: [] }).length > 0
     )
   }))
 
@@ -145,4 +149,17 @@ export function frangesLliures({ torns, absencies, ocupades }) {
     if (iniciLliure < torn.fi) lliures.push({ inici: iniciLliure, fi: torn.fi })
     return lliures
   })
+}
+
+export function percentatgeOcupat(jornada) {
+  const durada = (franges) => franges.reduce((total, { inici, fi }) => total + fi - inici, 0)
+  let minutsDisponibles = 0
+  let minutsLliures = 0
+
+  for (const horari of jornada) {
+    minutsDisponibles += durada(frangesLliures({ ...horari, ocupades: [] }))
+    minutsLliures += durada(frangesLliures(horari))
+  }
+
+  return minutsDisponibles ? Math.round(100 * (minutsDisponibles - minutsLliures) / minutsDisponibles) : null
 }
