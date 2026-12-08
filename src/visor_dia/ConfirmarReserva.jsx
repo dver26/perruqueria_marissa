@@ -6,7 +6,7 @@ import { formatDataLocal, formatFranja, formatHora } from '../utils/jornades.js'
 import { cercarDiaDisponible, diesMaximCerca } from '../utils/reserva.js'
 import { supabase } from '../utils/supabase.js'
 
-export default function ConfirmarReserva({ data, assignacions, pas, editantHorari, inicisImmediats = [], onTriarFranja, onDesfer, onCanviarDia }) {
+export default function ConfirmarReserva({ data, assignacions, pas, inicisImmediats = [], onTriarFranja, onDesfer, onCanviarDia }) {
   const { state, dispatch } = useAppContext()
   const [error, setError] = useState('')
   const [cercant, setCercant] = useState('')
@@ -135,15 +135,15 @@ export default function ConfirmarReserva({ data, assignacions, pas, editantHorar
       <p className='visor-pas-reserva' role='status'>
         {pas && <><strong>Tasca {pas.index + 1} de {configuracio.tasques.length} · {pas.tasca.nom} ({pas.tasca.minuts} min)</strong>
           <span>{pas.opcions.length
-            ? editantHorari ? ' · Tria una franja.' : ' Clica una franja de l’horari. La tasca començarà a l’inici de la franja.'
+            ? ' · Tria una franja.'
             : ' Cap franja disponible per a aquesta tasca. Pots desfer l’última selecció o canviar de dia.'}</span></>}
         {complet && 'Totes les tasques estan assignades.'}
         {!pas && !complet && 'Aquest servei necessita almenys una tasca assignada a una treballadora.'}
       </p>
-      {editantHorari ? dreceresHoraries.length > 0 && <details className='visor-dreceres-horaries'>
+      {dreceresHoraries.length > 0 && <details className='visor-dreceres-horaries'>
         <summary>Inicis immediats</summary>
         {dreceresHoraries}
-      </details> : dreceresHoraries}
+      </details>}
       {assignacions.length > 0 && <p className='visor-tasques-triades'>
         {assignacions.map((franja, index) => (
           <span key={index}>{configuracio.tasques[index].nom} {formatFranja(franja)}</span>

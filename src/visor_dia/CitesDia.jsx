@@ -10,7 +10,7 @@ const hora = (data) => data.slice(11, 16)
 const errorCites = 'No s’han pogut carregar les cites del dia.'
 const migracioPendent = 'Cal aplicar la migració de cites a Supabase per veure, editar i eliminar les cites.'
 
-export default function CitesDia({ data, idsCites, onEliminada, onCanviarOcupat }) {
+export default function CitesDia({ data, idsCites, colorCita, onEliminada, onCanviarOcupat }) {
   const { dispatch } = useAppContext()
   const [cites, setCites] = useState(null)
   const [seleccio, setSeleccio] = useState(null)
@@ -125,13 +125,13 @@ export default function CitesDia({ data, idsCites, onEliminada, onCanviarOcupat 
       {!cites && !errorCarrega && <p role='status'>Carregant les cites…</p>}
       {citesVisibles?.length === 0 && <p>Cap cita programada.</p>}
       {citesVisibles?.length > 0 && <ul>
-        {citesVisibles.map((cita) => {
+        {citesVisibles.map((cita, index) => {
           const nomClient = cita.nom_client
           const nomServei = cita.serveis.map(({ nom }) => nom).filter(Boolean).join(' · ') || 'Cita'
           const inici = cita.tasques[0]?.inici
           const fi = cita.tasques.at(-1)?.fi
           return (
-            <li key={cita.id}>
+            <li key={cita.id} style={{ '--color-cita': colorCita(cita.id, index) }}>
               <div><strong>{nomClient}</strong><span>{inici && fi && <time>{hora(inici)}–{hora(fi)} · </time>}{nomServei}</span></div>
               <button type='button' onClick={() => { setErrorEdicio(''); setEdicio({ cita, nomClient, nomServei }) }}
                 disabled={!cita.cliente_id || (!cita.serveis.length && !cita.tasques.length)}

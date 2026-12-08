@@ -52,7 +52,7 @@ function App() {
     })
   }
 
-  const edicioHorari = state.nomesHorari && state.pantalla === PANTALLAS.VISOR_DIA
+  const avisAlVisor = state.pantalla === PANTALLAS.VISOR_DIA
   const avisReserva = state.nomClientReserva && state.pantalla ? (
     <div className='avis-reserva'>
       <span className='avis-reserva-text' role='status'>
@@ -75,8 +75,8 @@ function App() {
 
   return (
     <>
-      {!edicioHorari && avisReserva}
-      {renderPantalla(state.pantalla, edicioHorari ? avisReserva : null)}
+      {!avisAlVisor && avisReserva}
+      {renderPantalla(state.pantalla, avisAlVisor ? avisReserva : null)}
     </>
   )
 }
