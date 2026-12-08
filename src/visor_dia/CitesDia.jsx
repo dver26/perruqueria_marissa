@@ -3,7 +3,7 @@ import Confirmacio from '../components/Confirmacio.jsx'
 import { useAppContext } from '../context/useAppContext.js'
 import { carregarCatalegReserva } from '../utils/catalegReserva.js'
 import { ACTIONS, PANTALLAS, RESERVA_BUIDA, TORNS } from '../utils/consts.js'
-import { formatDataLocal } from '../utils/jornades.js'
+import { formatDataLocal, franjaDelDia } from '../utils/jornades.js'
 import { supabase } from '../utils/supabase.js'
 
 const hora = (data) => data.slice(11, 16)
@@ -72,11 +72,15 @@ export default function CitesDia({ data, idsCites, colorCita, onEliminada, onCan
         setCarregantEdicio(false)
       }
     }
+    const dia = formatDataLocal.format(data)
     dispatch({
       type: ACTIONS.ACTUALITZAR,
       payload: {
         ...RESERVA_BUIDA,
         citaOriginal: cita.id,
+        tasquesCitaOriginal: nomesHorari ? null : cita.tasques.map(({ id, inici, fi, treballadoraId }) => ({
+          id, treballadoraId, ...franjaDelDia({ fecha_inicio: inici, fecha_fin: fi }, dia)
+        })),
         revisioCitaOriginal: cita.revisio_reserva,
         nomesHorari,
         data,

@@ -1,9 +1,22 @@
-import { LIMITS_TORNS, TORNS } from './consts.js'
+import { ACTIONS, LIMITS_TORNS, PANTALLAS, RESERVA_BUIDA, TORNS } from './consts.js'
 import { carregarJornades, frangesLliures, sumarDies } from './jornades.js'
 
 const diesPerConsulta = 7
 const minutsFranja = 15
+const minutsMaximsEspera = 30
 export const diesMaximCerca = 90
+
+export function cancelarReserva(state, dispatch) {
+  if (state.guardantReserva) return
+  dispatch({
+    type: ACTIONS.ACTUALITZAR,
+    payload: {
+      ...RESERVA_BUIDA,
+      client: null,
+      pantalla: state.citaOriginal ? PANTALLAS.RESUM_DIA : PANTALLAS.INICIO
+    }
+  })
+}
 
 export function prepararPas(tasques, assignacions, jornada, torn = TORNS.INDIFERENT) {
   const index = tasques.findIndex((tasca, posicio) => posicio >= assignacions.length && tasca.requereixTreballadora)
@@ -15,8 +28,10 @@ export function prepararPas(tasques, assignacions, jornada, torn = TORNS.INDIFER
   const despres = tasques.slice(index + 1, seguent < 0 ? tasques.length : seguent)
   const durada = (llista) => llista.reduce((total, { minuts }) => total + minuts, 0)
   const limits = LIMITS_TORNS[torn]
+  // El pas anterior ja inclou el temps d’exposició que segueix la tasca.
   const minim = (assignacions.at(-1)?.fi ?? limits.inici) + durada(abans)
-  const maxim = limits.fi - tasca.minuts - durada(despres)
+  const iniciLimit = assignacions.length ? minim + minutsMaximsEspera : null
+  const maxim = Math.min(limits.fi - tasca.minuts - durada(despres), iniciLimit ?? limits.fi)
   const opcions = jornada.flatMap((treballadora) => {
     const { id } = treballadora
     if ((tasca.treballadoraId && tasca.treballadoraId !== id) || !tasca.candidates.includes(id)) return []
@@ -29,7 +44,7 @@ export function prepararPas(tasques, assignacions, jornada, torn = TORNS.INDIFER
       const primerQuart = Math.ceil(primer / minutsFranja) * minutsFranja
       const despresDelPas = assignacions.length > 0 && primer === minim
       const despresDeCita = primer === lliure.inici && treballadora.ocupades.some(({ fi }) => fi === primer)
-      if (primer < primerQuart && primer <= ultim && (primer === torn.inici || despresDeCita || despresDelPas)) {
+      if (primer < primerQuart && primer <= ultim && (primer === torn.inici || despresDeCita || iniciLimit !== null)) {
         franges.push({ id, inici: primer, fi: Math.min(lliure.fi, primerQuart), despresDeCita, despresDelPas })
       }
       for (let inici = primerQuart; inici <= ultim; inici += minutsFranja) {
@@ -39,7 +54,7 @@ export function prepararPas(tasques, assignacions, jornada, torn = TORNS.INDIFER
     }))
   })
 
-  return { tasca, index, opcions, abans, despres, minutsAbans: durada(abans) }
+  return { tasca, index, opcions, abans, despres, minutsAbans: durada(abans), iniciLimit }
 }
 
 export function assignarPas(pas, id, minut) {
@@ -54,18 +69,59 @@ export function assignarPas(pas, id, minut) {
   })
 }
 
-function hiCapLaCita(jornada, tasques, torn) {
-  let assignacions = []
-  let pas = prepararPas(tasques, assignacions, jornada, torn)
-  if (!pas) return false
-  while (pas) {
-    const primera = pas.opcions.reduce((millor, franja) =>
-      !millor || franja.inici < millor.inici ? franja : millor, null)
-    if (!primera) return false
-    assignacions = [...assignacions, ...assignarPas(pas, primera.id, primera.inici)]
-    pas = prepararPas(tasques, assignacions, jornada, torn)
+export function mantenirHoraOriginal(tasques, originals, jornada, torn) {
+  if (!originals.length || tasques.length !== originals.length) return null
+  const tasquesPerId = new Map(tasques.map((tasca) => [tasca.id, tasca]))
+  const limits = LIMITS_TORNS[torn]
+  const assignacions = []
+  let finalAnterior = originals[0].inici
+  let finalOriginal = finalAnterior
+
+  for (const original of originals) {
+    const tasca = tasquesPerId.get(original.id)
+    if (!tasca) return null
+    tasquesPerId.delete(original.id)
+
+    // Conservem l’inici de la cita i escurcem les pauses antigues que superen el límit.
+    const espera = Math.min(original.inici - finalOriginal, minutsMaximsEspera)
+    const inici = finalAnterior + (tasca.requereixTreballadora ? espera : 0)
+    const fi = inici + tasca.minuts
+    if (inici < limits.inici || inici < finalAnterior || !(fi > inici && fi <= limits.fi)) return null
+
+    let treballadora = null
+    if (tasca.requereixTreballadora) {
+      const candidates = tasca.treballadoraId ? [tasca.treballadoraId] : [original.treballadoraId, ...tasca.candidates]
+      treballadora = candidates.find((id) => tasca.candidates.includes(id) && jornada.some((persona) =>
+        persona.id === id && persona.torns.some((torn) => frangesLliures({ ...persona, torns: [torn] })
+          .some((lliure) => inici >= lliure.inici && fi <= lliure.fi))))
+      if (!treballadora) return null
+    }
+
+    assignacions.push({ tarea_id: tasca.id, empleado_id: treballadora, inici, fi })
+    finalAnterior = fi
+    finalOriginal = original.fi
   }
-  return assignacions.length === tasques.length
+
+  return assignacions.some(({ empleado_id }) => empleado_id) ? assignacions : null
+}
+
+function hiCapLaCita(jornada, tasques, torn) {
+  if (!tasques.length) return false
+  const provats = new Set()
+
+  function completar(assignacions) {
+    if (assignacions.length === tasques.length) return true
+
+    // Les opcions següents depenen de quantes tasques s’han fet i de quan acaben.
+    const clau = `${assignacions.length}:${assignacions.at(-1)?.fi}`
+    if (provats.has(clau)) return false
+    provats.add(clau)
+
+    const pas = prepararPas(tasques, assignacions, jornada, torn)
+    return pas?.opcions.some(({ id, inici }) => completar([...assignacions, ...assignarPas(pas, id, inici)])) ?? false
+  }
+
+  return completar([])
 }
 
 export async function cercarDiaDisponible(data, { tasques, torn }, direccio, signal, citaOmesa) {

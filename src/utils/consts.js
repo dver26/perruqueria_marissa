@@ -45,6 +45,7 @@ export const RESERVA_BUIDA = {
   idClientReserva: null,
   idReserva: null,
   citaOriginal: null,
+  tasquesCitaOriginal: null,
   revisioCitaOriginal: null,
   nomesHorari: false,
   servei: null,

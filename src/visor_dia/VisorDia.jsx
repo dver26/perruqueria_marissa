@@ -5,7 +5,7 @@ import { formatDataLocal, formatFranja, formatHora, minutsDia, retallarFranja, s
 import { useJornades } from '../utils/useJornades.js'
 import ConfirmarReserva from './ConfirmarReserva.jsx'
 import CitesDia from './CitesDia.jsx'
-import { assignarPas, prepararPas } from '../utils/reserva.js'
+import { assignarPas, mantenirHoraOriginal, prepararPas } from '../utils/reserva.js'
 import './VisorDia.css'
 
 const formatData = new Intl.DateTimeFormat('ca-ES', { dateStyle: 'full' })
@@ -20,7 +20,7 @@ const horariTorns = {
   [TORNS.INDIFERENT]: { etiqueta: 'Tot el dia', inici: 8 * 60, fi: 20 * 60 }
 }
 
-function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia, onCanviarOcupat }) {
+function HorarisDia({ data, tornSeleccionat, resum, triantAltraHora, onTriarAltraHora, onCanviarDia, onCanviarOcupat }) {
   const { state } = useAppContext()
   const [revisio, setRevisio] = useState(0)
   const idTreballadora = resum && !state.setmanaOrigenResum ? state.idTreballadoraCalendari : null
@@ -45,15 +45,26 @@ function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia, onCanviarOcupa
   const horaris = idTreballadora ? jornada.filter(({ id }) => id === idTreballadora) : jornada
   const idsCites = idTreballadora ? new Set(horaris.flatMap(({ ocupades }) => ocupades.map(({ citaId }) => citaId))) : null
   return <GraellaDia data={data} jornada={horaris} idsCites={idsCites} colorCita={colorCita} resum={resum} tornSeleccionat={tornSeleccionat}
+    triantAltraHora={triantAltraHora} onTriarAltraHora={(recarregar) => {
+      onTriarAltraHora()
+      if (recarregar) setRevisio((revisio) => revisio + 1)
+    }}
     onCanviarDia={onCanviarDia} onCanviarOcupat={onCanviarOcupat} revisio={revisio}
     onEliminada={() => setRevisio((revisio) => revisio + 1)} />
 }
 
-function GraellaDia({ data, jornada, idsCites, colorCita, resum, tornSeleccionat, onCanviarDia, onCanviarOcupat, onEliminada, revisio }) {
+function GraellaDia({ data, jornada, idsCites, colorCita, resum, tornSeleccionat, triantAltraHora, onTriarAltraHora, onCanviarDia, onCanviarOcupat, onEliminada, revisio }) {
   const { state } = useAppContext()
   const [passos, setPassos] = useState([])
-  const assignacions = passos.flat()
   const configuracio = state.configuracioReserva
+  const originals = state.tasquesCitaOriginal
+  const provarHoraOriginal = !resum && configuracio && originals && !triantAltraHora && !passos.length &&
+    formatDataLocal.format(data) === formatDataLocal.format(state.dataResum)
+  const provaHoraOriginal = provarHoraOriginal ? {
+    inici: originals[0]?.inici,
+    assignacions: mantenirHoraOriginal(configuracio.tasques, originals, jornada, tornSeleccionat)
+  } : null
+  const assignacions = provaHoraOriginal?.assignacions ?? passos.flat()
   const pas = !resum && configuracio ? prepararPas(configuracio.tasques, assignacions, jornada, tornSeleccionat) : null
   const inicisImmediats = pas?.opcions.filter(({ despresDeCita, despresDelPas }) => despresDeCita || despresDelPas).map((franja) => ({
     ...franja, nom: jornada.find(({ id }) => id === franja.id).nom
@@ -89,6 +100,7 @@ function GraellaDia({ data, jornada, idsCites, colorCita, resum, tornSeleccionat
   return (
     <section className='visor-horaris' aria-label='Horaris de les treballadores'>
       {!resum && configuracio && <ConfirmarReserva data={data} pas={pas} assignacions={assignacions}
+        provaHoraOriginal={provaHoraOriginal} onTriarAltraHora={onTriarAltraHora}
         inicisImmediats={inicisImmediats} onTriarFranja={triarFranja}
         onDesfer={() => setPassos(passos.slice(0, -1))} onCanviarDia={onCanviarDia} />}
       {!jornada.length && <p className='visor-estat'>No hi ha torns disponibles per a aquest dia.</p>}
@@ -201,6 +213,7 @@ function GraellaDia({ data, jornada, idsCites, colorCita, resum, tornSeleccionat
 export default function VisorDia({ resum = false, avisReserva = null }) {
   const { state, dispatch } = useAppContext()
   const [eliminant, setEliminant] = useState(false)
+  const [triantAltraHora, setTriantAltraHora] = useState(false)
   const [data, setData] = useState(() => (resum ? state.dataResum : state.data) ?? new Date())
   const tornSeleccionat = resum ? TORNS.INDIFERENT : (state.torn ?? TORNS.INDIFERENT)
   const tornarASetmana = resum && Boolean(state.setmanaOrigenResum)
@@ -232,6 +245,7 @@ export default function VisorDia({ resum = false, avisReserva = null }) {
         {avisReserva}
       </header>
       <HorarisDia key={formatDataLocal.format(data)} data={data} tornSeleccionat={tornSeleccionat} resum={resum}
+        triantAltraHora={triantAltraHora} onTriarAltraHora={() => setTriantAltraHora(true)}
         onCanviarDia={setData} onCanviarOcupat={setEliminant} />
     </main>
   )

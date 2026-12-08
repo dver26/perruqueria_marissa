@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useAppContext } from './context/useAppContext.js'
 import { fetchTablas } from './utils/supabase.js'
-import { ACTIONS, PANTALLAS, RESERVA_BUIDA, TAULES } from './utils/consts.js'
+import { ACTIONS, PANTALLAS, TAULES } from './utils/consts.js'
+import { cancelarReserva } from './utils/reserva.js'
 
 import Crear_Client from './crear_client/Crear_Client.jsx'
 import CardGrid from './inicio/CardGrid.jsx'
@@ -39,19 +40,6 @@ function App() {
     cargarDatosIniciales()
   }, [dispatch])
 
-  // Quita el cliente de la reserva y vuelve al inicio.
-  const handleCancelarReserva = () => {
-    if (state.guardantReserva) return
-    dispatch({
-      type: ACTIONS.ACTUALITZAR,
-      payload: {
-        ...RESERVA_BUIDA,
-        client: null,
-        pantalla: state.citaOriginal ? PANTALLAS.RESUM_DIA : PANTALLAS.INICIO
-      }
-    })
-  }
-
   const avisAlVisor = state.pantalla === PANTALLAS.VISOR_DIA
   const avisReserva = state.nomClientReserva && state.pantalla ? (
     <div className='avis-reserva'>
@@ -67,7 +55,7 @@ function App() {
           </>
         )}
       </span>
-      <button type='button' onClick={handleCancelarReserva} disabled={state.guardantReserva}>
+      <button type='button' onClick={() => cancelarReserva(state, dispatch)} disabled={state.guardantReserva}>
         Cancel·lar
       </button>
     </div>
