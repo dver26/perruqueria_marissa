@@ -91,9 +91,9 @@ function renderPantalla(pantalla, avisReserva) {
     case PANTALLAS.CALENDARI:
       return <Calendari />
     case PANTALLAS.VISOR_DIA:
-      return <VisorDia avisReserva={avisReserva} />
+      return <VisorDia key={pantalla} avisReserva={avisReserva} />
     case PANTALLAS.RESUM_DIA:
-      return <VisorDia resum />
+      return <VisorDia key={pantalla} resum />
     case PANTALLAS.RESUM_SETMANAL:
       return <ResumSetmanal />
     case PANTALLAS.EDITAR_CLIENT:

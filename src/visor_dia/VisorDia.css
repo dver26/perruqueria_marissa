@@ -15,8 +15,10 @@ body:has(.visor-dia) {
   --text-visor: #231737;
   --muted-visor: #665a78;
   --vora-visor: #e8e0f0;
-  --color-torn: #6941bd;
-  --color-ocupada: #f3a5ab;
+  --color-franja-lliure: #83a28f;
+  --fons-torn: var(--color-franja-lliure);
+  --color-ocupada: #b099c7;
+  --reflex-metallic: linear-gradient(112deg, #fff5, #fff0 48%, #251b331a);
   --ratlles-absencia: repeating-linear-gradient(135deg, #f4d4c4 0 5px, #fff0e9 5px 10px);
   box-sizing: border-box;
   display: flex;
@@ -188,7 +190,7 @@ body:has(.visor-dia) {
 .visor-torn {
   inset-block: 0;
   clip-path: inset(var(--inici-franja) 0 var(--fi-franja) 0 round 0.38rem);
-  background: linear-gradient(to bottom, #fff 1px, transparent 1px) 0 0 / 100% calc(var(--pas-escala) / 2), var(--color-torn);
+  background: linear-gradient(to bottom, #fff 1px, transparent 1px) 0 0 / 100% calc(var(--pas-escala) / 2), var(--fons-torn);
 }
 
 .visor-absencia, .visor-ocupada {
@@ -196,18 +198,20 @@ body:has(.visor-dia) {
   bottom: var(--fi-franja);
 }
 
-.visor-clau-torn { background: var(--color-torn); }
+.visor-clau-torn { background: var(--fons-torn); }
 .visor-absencia, .visor-clau-absencia { background: var(--ratlles-absencia); }
-.visor-clau-ocupada { background: linear-gradient(90deg, #f3a5ab 33%, #97dab0 33% 67%, #97c5fa 67%); }
+.visor-clau-ocupada {
+  background: var(--reflex-metallic), linear-gradient(90deg, var(--color-ocupada) 33%, #80a6c1 33% 67%, #cdab70 67%);
+}
 .visor-ocupada {
-  inset-inline: 0.15rem;
+  border-radius: 0;
   display: grid;
   container: cita-ocupada / size;
   place-items: center;
   overflow: hidden;
   padding-inline: 0.25rem;
   border: 1px solid color-mix(in srgb, var(--color-cita, var(--color-ocupada)) 75%, var(--text-visor));
-  background: var(--color-cita, var(--color-ocupada));
+  background: var(--reflex-metallic), var(--color-cita, var(--color-ocupada));
   color: var(--text-visor);
 }
 
@@ -334,24 +338,21 @@ body:has(.visor-dia) {
 
 .visor-franja-lliure, .visor-assignada {
   position: absolute;
-  inset-inline: 0.15rem;
+  inset-inline: 0;
   top: var(--inici-franja);
   bottom: var(--fi-franja);
   overflow: hidden;
-  border-radius: 0.35rem;
 }
 
 .visor-franja-lliure {
-  inset-inline: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
   cursor: pointer;
 }
 
-.visor-franja-lliure:hover, .visor-franja-lliure:focus-visible {
-  outline: 2px solid #fff;
+.visor-franja-lliure:enabled:is(:hover, :focus-visible) {
+  outline: 2px solid #35443e;
   outline-offset: -2px;
 }
 
@@ -359,7 +360,7 @@ body:has(.visor-dia) {
   display: grid;
   place-items: center;
   border: 1px solid #fff;
-  background: var(--color-torn);
+  background: var(--reflex-metallic), #493e57;
   color: #fff;
   font-size: 0.72rem;
 }
@@ -441,6 +442,10 @@ body:has(.visor-dia) {
 body:has(.visor-reserva) { overflow: auto; }
 #root:has(> .visor-reserva) { height: auto; min-height: 100dvh; overflow: visible; }
 
+.visor-reserva {
+  --fons-torn: #dedede;
+}
+
 .visor-reserva .visor-capcalera {
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
   grid-template-areas: 'enrere data avis navegacio';
@@ -470,10 +475,14 @@ body:has(.visor-reserva) { overflow: auto; }
 }
 
 .visor-reserva .visor-pas-reserva { flex-basis: auto; }
-.visor-reserva .visor-franja-lliure {
-  background: #ffffff25;
-  box-shadow: inset 0 1px #ffffff65;
+.visor-reserva .visor-pista { background-color: #f2f2f2; }
+.visor-clau-lliure, .visor-reserva .visor-franja-lliure:enabled {
+  background: var(--reflex-metallic), var(--color-franja-lliure);
 }
+.visor-reserva .visor-franja-lliure:enabled {
+  box-shadow: inset 0 1px #ffffff52;
+}
+.visor-franja-lliure:disabled { cursor: default; }
 .visor-dreceres-horaries { max-width: 100%; }
 .visor-dreceres-horaries[open] { flex-basis: 100%; }
 .visor-dreceres-horaries summary { color: #543389; cursor: pointer; }

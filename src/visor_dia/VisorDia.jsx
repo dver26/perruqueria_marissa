@@ -11,8 +11,8 @@ import './VisorDia.css'
 const formatData = new Intl.DateTimeFormat('ca-ES', { dateStyle: 'full' })
 const pasEscala = 30
 const paletaCites = [
-  '#f3a5ab', '#97dab0', '#97c5fa', '#f8cb78', '#c0a4ee',
-  '#72d9df', '#f1a8da', '#d0db73', '#ffae79', '#adb6ef'
+  '#b099c7', '#80a6c1', '#cdab70', '#c58a86', '#a6afbd',
+  '#cd9b80', '#8d96bd', '#c1ae95', '#ae809e', '#c8b5dc'
 ]
 const horariTorns = {
   [TORNS.MATI]: { etiqueta: 'Matí', inici: 8 * 60, fi: LIMITS_TORNS[TORNS.MATI].fi },
@@ -38,8 +38,9 @@ function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia, onCanviarOcupa
   function colorCita(id, posicioLlista = null) {
     const index = indexsCites.get(id) ?? (posicioLlista === null ? null : indexsCites.size + posicioLlista)
     if (index === null) return undefined
-    // Separem els tons consecutius quan hi ha més cites que colors a la paleta.
-    return paletaCites[index] ?? `oklch(74% 0.13 ${(20 + index * 137.508) % 360})`
+    // Repartim els tons de blau a groc passant pel vermell per evitar els verds.
+    const to = (225 + ((index * 0.61803398875) % 1) * 225) % 360
+    return paletaCites[index] ?? `oklch(72% 0.085 ${to})`
   }
   const horaris = idTreballadora ? jornada.filter(({ id }) => id === idTreballadora) : jornada
   const idsCites = idTreballadora ? new Set(horaris.flatMap(({ ocupades }) => ocupades.map(({ citaId }) => citaId))) : null
@@ -188,7 +189,8 @@ function GraellaDia({ data, jornada, idsCites, colorCita, resum, tornSeleccionat
         )}
       </div>
       <div className='visor-llegenda' aria-label='Llegenda'>
-        <span><i className='visor-clau-torn' />Horari de treball</span>
+        {!resum && <span><i className='visor-clau-lliure' />Franja disponible</span>}
+        <span><i className='visor-clau-torn' />{resum ? 'Horari de treball' : 'Franja no disponible'}</span>
         <span><i className='visor-clau-ocupada' />Cita ocupada</span>
         <span><i className='visor-clau-absencia' />Absència</span>
       </div>
