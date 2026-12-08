@@ -333,13 +333,13 @@ body:has(.visor-dia) {
 }
 
 @media (max-height: 480px) and (min-width: 601px) {
-  .visor-dia:not(.resum-setmanal, .visor-diari) .visor-capcalera {
+  .visor-dia:not(.resum-setmanal, .visor-compacte) .visor-capcalera {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 0.75rem;
   }
 
-  .visor-dia:not(.resum-setmanal, .visor-diari) .visor-capcalera h1 {
+  .visor-dia:not(.resum-setmanal, .visor-compacte) .visor-capcalera h1 {
     grid-area: 1 / 2;
     font-size: clamp(1rem, 2.6vw, 1.45rem);
   }
@@ -388,9 +388,122 @@ body:has(.visor-dia) {
   resize: vertical;
 }
 .visor-tasques-triades { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
-.visor-dia:not(.visor-diari) .visor-jornada { overflow: auto; }
-.visor-dia:not(.visor-diari) .visor-tauler {
+.visor-dia:not(.visor-compacte) .visor-jornada { overflow: auto; }
+.visor-dia:not(.visor-compacte) .visor-tauler {
   min-height: max(24rem, calc(var(--trams-visor) * 1.15rem + var(--cap-visor) + var(--peu-visor)));
+}
+
+.visor-compacte {
+  gap: 0.6rem;
+  padding-block: clamp(0.5rem, 1.8dvh, 0.9rem);
+}
+
+.visor-compacte .visor-capcalera {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem 0.8rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.9rem;
+}
+
+.visor-compacte .visor-capcalera h1 { grid-area: 1 / 2; font-size: clamp(1rem, 2vw, 1.55rem); }
+.visor-compacte .visor-capcalera button { min-height: 1.85rem; padding: 0.2rem 0.55rem; }
+.visor-compacte .visor-navegacio button { min-width: 1.85rem; }
+.visor-compacte .visor-torn-seleccionat { font-size: 0.7rem; }
+.visor-compacte .visor-horaris { padding: clamp(0.55rem, 1.65dvh, 0.95rem); }
+
+.visor-compacte .visor-jornada { --amplada-escala: clamp(2.5rem, 4vw, 3.15rem); }
+
+.visor-compacte .visor-tauler {
+  --cap-visor: 1.8rem;
+  --peu-visor: 2.4rem;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+}
+
+.visor-compacte .visor-treballadora { grid-template-columns: var(--amplada-escala) minmax(0, 1fr); }
+.visor-compacte :is(.visor-persona, .visor-pista, .visor-resum-franges) { grid-column: 2; }
+.visor-compacte .visor-escala {
+  grid-area: 2 / 1;
+  margin-block: 0;
+  font-size: clamp(0.66rem, 1vw, 0.79rem);
+  line-height: 1;
+}
+
+.visor-compacte .visor-escala span { right: 0.35rem; }
+.visor-compacte .visor-inicials { width: 1.3rem; font-size: 0.7rem; }
+.visor-compacte .visor-persona h2 { font-size: 0.82rem; }
+.visor-compacte .visor-torn { background-size: 100% var(--pas-escala), auto; }
+
+.visor-compacte .visor-absencia {
+  display: grid;
+  container-type: size;
+  place-items: center;
+  overflow: hidden;
+  padding-inline: 0.25rem;
+}
+
+.visor-motiu-absencia {
+  max-width: 100%;
+  overflow: hidden;
+  color: #543122;
+  font-size: clamp(0.65rem, 9cqw, 0.9rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visor-compacte .visor-text-absencia { overflow-wrap: anywhere; }
+
+body:has(.visor-edicio-horari) { overflow: auto; }
+#root:has(> .visor-edicio-horari) { height: auto; min-height: 100dvh; overflow: visible; }
+
+.visor-edicio-horari .visor-capcalera {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: 'enrere data avis navegacio';
+}
+
+.visor-edicio-horari .visor-enrere { grid-area: enrere; }
+.visor-edicio-horari .visor-capcalera h1 { grid-area: data; }
+.visor-edicio-horari .visor-navegacio { grid-area: navegacio; }
+
+.visor-edicio-horari .avis-reserva {
+  position: static;
+  grid-area: avis;
+  justify-self: end;
+  gap: 0.45rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
+  border-color: #ffffff55;
+  background: #ffffff13;
+  color: inherit;
+  font-size: 0.75rem;
+}
+
+.visor-edicio-horari .visor-tauler {
+  --peu-visor: 1.9rem;
+  min-height: max(16rem, calc(var(--trams-visor) * 0.8rem + var(--cap-visor) + var(--peu-visor)));
+}
+
+.visor-edicio-horari .visor-pas-reserva { flex-basis: auto; }
+.visor-edicio-horari .visor-franja-lliure {
+  background: #ffffff25;
+  box-shadow: inset 0 1px #ffffff65;
+}
+.visor-dreceres-horaries { max-width: 100%; }
+.visor-dreceres-horaries[open] { flex-basis: 100%; }
+.visor-dreceres-horaries summary { color: #543389; cursor: pointer; }
+.visor-dreceres-horaries .visor-inicis-immediats { margin-top: 0.35rem; }
+
+@media (max-width: 900px) {
+  .visor-edicio-horari .visor-capcalera {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'enrere data navegacio' 'avis avis avis';
+  }
+
+  .visor-edicio-horari .avis-reserva { justify-self: stretch; justify-content: space-between; }
 }
 
 .visor-cites h2 { margin: 0 0 0.5rem; font-size: 0.95rem; }

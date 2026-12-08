@@ -52,34 +52,37 @@ function App() {
     })
   }
 
+  const edicioHorari = state.nomesHorari && state.pantalla === PANTALLAS.VISOR_DIA
+  const avisReserva = state.nomClientReserva && state.pantalla ? (
+    <div className='avis-reserva'>
+      <span className='avis-reserva-text' role='status'>
+        <span className='avis-reserva-client' title={state.nomClientReserva}>
+          <span className='avis-reserva-prefix'>{state.citaOriginal ? 'Estàs editant la cita de ' : 'Estàs reservant hora per a '}</span>
+          <strong>{state.nomClientReserva}</strong>
+        </span>
+        {state.servei?.nombre && (
+          <>
+            <span aria-hidden='true'>·</span>
+            <strong className='avis-reserva-servei' title={state.servei.nombre}>{state.servei.nombre}</strong>
+          </>
+        )}
+      </span>
+      <button type='button' onClick={handleCancelarReserva} disabled={state.guardantReserva}>
+        Cancel·lar
+      </button>
+    </div>
+  ) : null
+
   return (
     <>
-      {state.nomClientReserva && state.pantalla && (
-        <div className='avis-reserva'>
-          <span className='avis-reserva-text' role='status'>
-            <span className='avis-reserva-client' title={state.nomClientReserva}>
-              <span className='avis-reserva-prefix'>{state.citaOriginal ? 'Estàs editant la cita de ' : 'Estàs reservant hora per a '}</span>
-              <strong>{state.nomClientReserva}</strong>
-            </span>
-            {state.servei?.nombre && (
-              <>
-                <span aria-hidden='true'>·</span>
-                <strong className='avis-reserva-servei' title={state.servei.nombre}>{state.servei.nombre}</strong>
-              </>
-            )}
-          </span>
-          <button type='button' onClick={handleCancelarReserva} disabled={state.guardantReserva}>
-            Cancel·lar
-          </button>
-        </div>
-      )}
-      {renderPantalla(state.pantalla)}
+      {!edicioHorari && avisReserva}
+      {renderPantalla(state.pantalla, edicioHorari ? avisReserva : null)}
     </>
   )
 }
 
 // Elige qué componente mostrar según la pantalla guardada en el estado.
-function renderPantalla(pantalla) {
+function renderPantalla(pantalla, avisReserva) {
   switch (pantalla) {
     case PANTALLAS.INICIO:
       return <CardGrid />
@@ -88,7 +91,7 @@ function renderPantalla(pantalla) {
     case PANTALLAS.CALENDARI:
       return <Calendari />
     case PANTALLAS.VISOR_DIA:
-      return <VisorDia />
+      return <VisorDia avisReserva={avisReserva} />
     case PANTALLAS.RESUM_DIA:
       return <VisorDia resum />
     case PANTALLAS.RESUM_SETMANAL:

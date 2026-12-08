@@ -16,12 +16,12 @@ const horariTorns = {
   [TORNS.INDIFERENT]: { etiqueta: 'Tot el dia', inici: 8 * 60, fi: 20 * 60 }
 }
 
-function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia, onCanviarOcupat }) {
+function HorarisDia({ data, tornSeleccionat, resum, editantHorari, onCanviarDia, onCanviarOcupat }) {
   const { state } = useAppContext()
   const [revisio, setRevisio] = useState(0)
   const idTreballadora = resum && !state.setmanaOrigenResum ? state.idTreballadoraCalendari : null
   const { resultat, error } = useJornades(data, 1, tornSeleccionat, {
-    perData: true, detallDiari: resum, incloureClients: true, citaOmesa: state.citaOriginal,
+    perData: true, detallDiari: resum || editantHorari, incloureClients: true, citaOmesa: state.citaOriginal,
     totesTreballadores: !resum || Boolean(idTreballadora), revisio
   })
   if (error) return <p className='visor-estat' role='alert'>No s’han pogut carregar els horaris.</p>
@@ -29,16 +29,17 @@ function HorarisDia({ data, tornSeleccionat, resum, onCanviarDia, onCanviarOcupa
   const { dies: [{ jornada }] } = resultat
   const horaris = idTreballadora ? jornada.filter(({ id }) => id === idTreballadora) : jornada
   const idsCites = idTreballadora ? new Set(horaris.flatMap(({ ocupades }) => ocupades.map(({ citaId }) => citaId))) : null
-  return <GraellaDia data={data} jornada={horaris} idsCites={idsCites} resum={resum} tornSeleccionat={tornSeleccionat}
+  return <GraellaDia data={data} jornada={horaris} idsCites={idsCites} resum={resum} editantHorari={editantHorari} tornSeleccionat={tornSeleccionat}
     onCanviarDia={onCanviarDia} onCanviarOcupat={onCanviarOcupat} revisio={revisio}
     onEliminada={() => setRevisio((revisio) => revisio + 1)} />
 }
 
-function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviarDia, onCanviarOcupat, onEliminada, revisio }) {
+function GraellaDia({ data, jornada, idsCites, resum, editantHorari, tornSeleccionat, onCanviarDia, onCanviarOcupat, onEliminada, revisio }) {
   const { state } = useAppContext()
   const [passos, setPassos] = useState([])
   const assignacions = passos.flat()
   const configuracio = state.configuracioReserva
+  const escalaPerTreballadora = resum || editantHorari
   const pas = !resum && configuracio ? prepararPas(configuracio.tasques, assignacions, jornada, tornSeleccionat) : null
   const inicisImmediats = pas?.opcions.filter(({ despresDeCita, despresDelPas }) => despresDeCita || despresDelPas).map((franja) => ({
     ...franja, nom: jornada.find(({ id }) => id === franja.id).nom
@@ -74,6 +75,7 @@ function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviar
   return (
     <section className='visor-horaris' aria-label='Horaris de les treballadores'>
       {!resum && configuracio && <ConfirmarReserva data={data} pas={pas} assignacions={assignacions}
+        editantHorari={editantHorari}
         inicisImmediats={inicisImmediats} onTriarFranja={triarFranja}
         onDesfer={() => setPassos(passos.slice(0, -1))} onCanviarDia={onCanviarDia} />}
       {!jornada.length && <p className='visor-estat'>No hi ha torns disponibles per a aquest dia.</p>}
@@ -81,7 +83,7 @@ function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviar
         tabIndex={resum ? 0 : undefined} role={resum ? 'region' : undefined}
         aria-label={resum ? 'Horari i feines del dia' : undefined}>
         {jornada.length > 0 && <div className='visor-tauler' style={{ '--pas-escala': percentatge(inici + pasEscala), '--trams-visor': marques.length - 1 }}>
-          {!resum && escalaHoraria}
+          {!escalaPerTreballadora && escalaHoraria}
           <ul className='visor-treballadores'>
             {jornada.map(({ id, nom, torns, absencies, ocupades }) => {
               const festa = absencies.some(({ tipo, inici, fi }) => tipo === 'vacaciones' && (resum || (inici === 0 && fi === minutsDia)))
@@ -98,7 +100,7 @@ function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviar
                     <span className='visor-inicials' aria-hidden='true'>{inicials}</span>
                     <h2 title={nom}>{nom}</h2>
                   </div>
-                  {resum && escalaHoraria}
+                  {escalaPerTreballadora && escalaHoraria}
                   <div className='visor-pista'>
                     {festa && <span className='visor-absencia' style={situarFranja({ inici, fi })} aria-hidden='true' />}
                     {!festa && torns.map((torn, i) => (
@@ -106,8 +108,8 @@ function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviar
                     ))}
                     {absenciesVisibles.map((franja, i) => (
                       <span className='visor-absencia' key={i} style={situarFranja(franja)}
-                        title={resum ? `${franja.etiqueta} · ${formatFranja(franja)}` : undefined} aria-hidden='true'>
-                        {resum && <span className='visor-motiu-absencia'>{franja.etiqueta}</span>}
+                        title={escalaPerTreballadora ? `${franja.etiqueta} · ${formatFranja(franja)}` : undefined} aria-hidden='true'>
+                    {escalaPerTreballadora && <span className='visor-motiu-absencia'>{franja.etiqueta}</span>}
                       </span>
                     ))}
                     {pas?.opcions.filter((franja) => franja.id === id).map((franja, index) => (
@@ -130,13 +132,13 @@ function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviar
                     })}
                     {etiquetaPista && <span className='visor-etiqueta-pista'>{etiquetaPista}</span>}
                   </div>
-                  {((!festa && (torns.length > 0 || absenciesVisibles.length > 0)) || ocupades.length > 0) && (
+                  {((!festa && (torns.length > 0 || absenciesVisibles.length > 0)) || (!escalaPerTreballadora && ocupades.length > 0)) && (
                     <div className='visor-resum-franges'>
                       {!festa && torns.length > 0 && <span>{torns.map(formatFranja).join(' · ')}</span>}
                       {absenciesVisibles.map((franja, i) => (
                         <span className='visor-text-absencia' key={i}>{franja.etiqueta} · {formatFranja(franja)}</span>
                       ))}
-                      {!resum && ocupades.length > 0 && (
+                      {!escalaPerTreballadora && ocupades.length > 0 && (
                         <span className='visor-text-ocupada'>Ocupat {ocupades.map(formatFranja).join(' · ')}</span>
                       )}
                     </div>
@@ -185,8 +187,9 @@ function GraellaDia({ data, jornada, idsCites, resum, tornSeleccionat, onCanviar
   )
 }
 
-export default function VisorDia({ resum = false }) {
+export default function VisorDia({ resum = false, avisReserva = null }) {
   const { state, dispatch } = useAppContext()
+  const editantHorari = !resum && state.nomesHorari
   const [eliminant, setEliminant] = useState(false)
   const [data, setData] = useState(() => (resum ? state.dataResum : state.data) ?? new Date())
   const tornSeleccionat = resum ? TORNS.INDIFERENT : (state.torn ?? TORNS.INDIFERENT)
@@ -203,20 +206,21 @@ export default function VisorDia({ resum = false }) {
   }
 
   return (
-    <main className={`visor-dia${resum ? ' visor-diari' : ''}`}>
+    <main className={`visor-dia${resum ? ' visor-diari visor-compacte' : editantHorari ? ' visor-edicio-horari visor-compacte' : ''}`}>
       <header className='visor-capcalera'>
         <button className='visor-enrere' type='button' onClick={tornarEnrere} disabled={state.guardantReserva || eliminant}>
           <span aria-hidden='true'>←</span> {tornarASetmana ? 'Setmana' : 'Calendari'}
         </button>
         <div className='visor-navegacio'>
-          <span className='visor-torn-seleccionat'>{resum ? 'Resum diari' : horariTorns[tornSeleccionat].etiqueta}</span>
+          {!editantHorari && <span className='visor-torn-seleccionat'>{resum ? 'Resum diari' : horariTorns[tornSeleccionat].etiqueta}</span>}
           <button type='button' aria-label='Dia anterior' onClick={() => setData(sumarDies(data, -1))} disabled={state.guardantReserva || eliminant}>‹</button>
           <button type='button' aria-label='Dia següent' onClick={() => setData(sumarDies(data, 1))} disabled={state.guardantReserva || eliminant}>›</button>
         </div>
         <h1>{formatData.format(data)}</h1>
+        {avisReserva}
       </header>
       <HorarisDia key={formatDataLocal.format(data)} data={data} tornSeleccionat={tornSeleccionat} resum={resum}
-        onCanviarDia={setData} onCanviarOcupat={setEliminant} />
+        editantHorari={editantHorari} onCanviarDia={setData} onCanviarOcupat={setEliminant} />
     </main>
   )
 }
