@@ -19,3 +19,9 @@ export async function guardarTreballador({ tasques, ...dades }) {
   if (error) throw error
   return data
 }
+
+export async function guardarTasquesTreballador(id, tasques) {
+  const { error } = await supabase.rpc('guardar_tareas_empleado', { p_empleado: id, p_tareas: tasques })
+  if (error?.code === 'PGRST202') throw new Error('Cal aplicar la migració de tasques a Supabase per desar els canvis.')
+  if (error) throw error
+}

@@ -254,6 +254,7 @@ const CardGrid = () => {
           <button disabled={guardant} onClick={() => setAbsencies(true)}>Absències</button>
           <button onClick={() => dispatch({ type: ACTIONS.ACTUALITZAR, payload: { pantalla: PANTALLAS.DIES_FESTA } })}>Dies de festa</button>
           <button onClick={handleEditarT}>Editar dades</button>
+          <button type='button' onClick={() => dispatch({ type: ACTIONS.ACTUALITZAR, payload: { pantalla: PANTALLAS.EDITAR_TASQUES_TREBALLADOR } })}>Editar tasques</button>
           <button onClick={() => dispatch({ type: ACTIONS.ACTUALITZAR, payload: { pantalla: PANTALLAS.HORARI_TREBALLADOR, altaHorari: false } })}>Editar horari</button>
 
         </div>

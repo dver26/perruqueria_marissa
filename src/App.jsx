@@ -9,6 +9,7 @@ import CardGrid from './inicio/CardGrid.jsx'
 import ConfigCita from './configuracio_cita/ConfigCita.jsx'
 import Editar_Client from './editar_client/Editar_Client.jsx'
 import Editar_Treballador from './editar_treballador/Editar_Treballador.jsx'
+import EditarTasquesTreballador from './editar_treballador/EditarTasquesTreballador.jsx'
 import Crear_Treballador from './crear_treballador/Crear_Treballador.jsx'
 import HorariTreballador from './horari_treballador/HorariTreballador.jsx'
 import DiesFesta from './dies_festa/DiesFesta.jsx'
@@ -88,6 +89,8 @@ function renderPantalla(pantalla, avisReserva) {
       return <Editar_Client />
     case PANTALLAS.EDITAR_TREBALLADOR:
       return <Editar_Treballador />
+    case PANTALLAS.EDITAR_TASQUES_TREBALLADOR:
+      return <EditarTasquesTreballador />
     case PANTALLAS.CREAR_TREBALLADOR:
       return <Crear_Treballador />
     case PANTALLAS.HORARI_TREBALLADOR:

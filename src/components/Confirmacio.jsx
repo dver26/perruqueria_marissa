@@ -25,16 +25,16 @@ export default function Confirmacio({ titol, children, confirmar, alternativa, t
     <dialog ref={dialog} className={`confirmacio${ampla ? ' confirmacio-ampla' : ''}`} aria-labelledby={`${id}-titol`} aria-describedby={`${id}-text`}
       aria-busy={ocupat} onCancel={event => { event.preventDefault(); if (!ocupat) onCancelar() }}>
       <div className='confirmacio-contingut'>
-        <span className='confirmacio-etiqueta'>Confirmació</span>
+        {onConfirmar && <span className='confirmacio-etiqueta'>Confirmació</span>}
         <h2 id={`${id}-titol`}>{titol}</h2>
         <div id={`${id}-text`} className='confirmacio-text'>{children}</div>
         {error && <p className='confirmacio-error' role='alert'>{error}</p>}
         <div className='confirmacio-botons'>
           <button ref={cancelar} type='button' disabled={ocupat} onClick={onCancelar}>{textCancelar}</button>
           {alternativa && <button type='button' disabled={ocupat} onClick={alternativa.onClick}>{alternativa.etiqueta}</button>}
-          <button type='button' className='confirmacio-acceptar' disabled={ocupat} onClick={onConfirmar}>
+          {onConfirmar && <button type='button' className='confirmacio-acceptar' disabled={ocupat} onClick={onConfirmar}>
             {ocupat ? 'Guardant…' : confirmar}
-          </button>
+          </button>}
         </div>
       </div>
     </dialog>, document.body

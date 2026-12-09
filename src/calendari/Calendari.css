@@ -120,6 +120,10 @@
 .calendari-embolcall .carrega-alta { --color-carrega: #ffdec2; }
 .calendari-embolcall .carrega-molta { --color-carrega: #ffc6ce; }
 .calendari-embolcall .carrega-sense-horari { --color-carrega: #efedf3; }
+.calendari-embolcall .dia-passat .fc-daygrid-day-number {
+  --color-carrega: #efedf3;
+  color: #625a72;
+}
 
 .calendari-embolcall .fc-day-today .fc-daygrid-day-number,
 .calendari-embolcall .fc-daygrid-day-number:focus-visible {

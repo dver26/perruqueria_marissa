@@ -53,7 +53,7 @@ export default function HorariTreballador() {
   if (!persona) return <button onClick={tornar}>Tornar a inici</button>
   return <section className='formulari-persona horari-pagina'>
     <header className='horari-capcalera'>
-      <span className='horari-pas'>{state.altaHorari ? 'Pas 2 de 2 · Horari' : 'Horari setmanal'}</span>
+      <span className='horari-pas'>{state.altaHorari ? 'Pas 3 de 3 · Horari' : 'Horari setmanal'}</span>
       <h2>{persona.nombre} {persona.apellidos}</h2>
       <p>{state.altaHorari ? 'Les dades ja estan guardades. Ara configura els seus torns.' : 'Tria els torns de cada dia i ajusta les hores.'} Desactiva els dos torns els dies que no treballi.</p>
     </header>
