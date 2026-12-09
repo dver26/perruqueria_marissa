@@ -59,10 +59,11 @@ export default function CitesDia({ data, idsCites, onEliminada, onCanviarOcupat 
           setErrorEdicio('No es poden recuperar totes les durades de la cita. Tria «Durada» per tornar-la a configurar.')
           return
         }
-        tasques = cataleg.map((tasca) => {
-          const { minuts, treballadoraId } = desades.get(tasca.id)
-          return { ...tasca, minuts, treballadoraId }
-        })
+        tasques = cataleg.map((tasca) => ({
+          ...tasca,
+          minuts: desades.get(tasca.id).minuts,
+          treballadoraId: null
+        }))
       } catch (error) {
         console.error('Error carregant l’edició de l’horari:', error)
         setErrorEdicio('No s’ha pogut preparar l’horari. Torna-ho a provar.')
