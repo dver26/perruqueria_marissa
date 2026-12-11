@@ -15,6 +15,7 @@ const ConfigCita = () => {
   const idServei = state.servei.id
   const serveis = state.servei.ids
   const anterior = state.configuracioReserva?.idServei === idServei ? state.configuracioReserva : null
+  const editantDurada = Boolean(state.tasquesCitaOriginal)
   const [cataleg, setCataleg] = useState(null)
   const [errorCarrega, setErrorCarrega] = useState(false)
   const [errorValidacio, setErrorValidacio] = useState('')
@@ -71,7 +72,11 @@ const ConfigCita = () => {
 
     dispatch({
       type: ACTIONS.ACTUALITZAR,
-      payload: { configuracioReserva: { idServei, serveis: serveis ?? [idServei], tasques, torn }, pantalla: PANTALLAS.CALENDARI, torn }
+      payload: {
+        configuracioReserva: { idServei, serveis: serveis ?? [idServei], tasques, torn }, torn,
+        pantalla: editantDurada ? PANTALLAS.VISOR_DIA : PANTALLAS.CALENDARI,
+        ...(editantDurada && { data: state.dataResum })
+      }
     })
   }
 
@@ -128,7 +133,9 @@ const ConfigCita = () => {
           </div>
         </div>
         {errorValidacio && <p role='alert'>{errorValidacio}</p>}
-        <button type='submit' className='submit-button' disabled={!cataleg?.length}>Continuar</button>
+        <button type='submit' className='submit-button' disabled={!cataleg?.length}>
+          {editantDurada ? 'Comprovar l’horari' : 'Continuar'}
+        </button>
       </form>
     </>
   )

@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
 import { useAppContext } from './context/useAppContext.js'
 import { fetchTablas } from './utils/supabase.js'
-import { ACTIONS, PANTALLAS, RESERVA_BUIDA, TAULES } from './utils/consts.js'
+import { ACTIONS, PANTALLAS, TAULES } from './utils/consts.js'
+import { cancelarReserva } from './utils/reserva.js'
 
 import Crear_Client from './crear_client/Crear_Client.jsx'
 import CardGrid from './inicio/CardGrid.jsx'
 import ConfigCita from './configuracio_cita/ConfigCita.jsx'
 import Editar_Client from './editar_client/Editar_Client.jsx'
 import Editar_Treballador from './editar_treballador/Editar_Treballador.jsx'
+import EditarTasquesTreballador from './editar_treballador/EditarTasquesTreballador.jsx'
 import Crear_Treballador from './crear_treballador/Crear_Treballador.jsx'
 import HorariTreballador from './horari_treballador/HorariTreballador.jsx'
 import DiesFesta from './dies_festa/DiesFesta.jsx'
@@ -39,20 +41,7 @@ function App() {
     cargarDatosIniciales()
   }, [dispatch])
 
-  // Quita el cliente de la reserva y vuelve al inicio.
-  const handleCancelarReserva = () => {
-    if (state.guardantReserva) return
-    dispatch({
-      type: ACTIONS.ACTUALITZAR,
-      payload: {
-        ...RESERVA_BUIDA,
-        client: null,
-        pantalla: state.citaOriginal ? PANTALLAS.RESUM_DIA : PANTALLAS.INICIO
-      }
-    })
-  }
-
-  const edicioHorari = state.nomesHorari && state.pantalla === PANTALLAS.VISOR_DIA
+  const avisAlVisor = state.pantalla === PANTALLAS.VISOR_DIA
   const avisReserva = state.nomClientReserva && state.pantalla ? (
     <div className='avis-reserva'>
       <span className='avis-reserva-text' role='status'>
@@ -67,7 +56,7 @@ function App() {
           </>
         )}
       </span>
-      <button type='button' onClick={handleCancelarReserva} disabled={state.guardantReserva}>
+      <button type='button' onClick={() => cancelarReserva(state, dispatch)} disabled={state.guardantReserva}>
         Cancel·lar
       </button>
     </div>
@@ -75,8 +64,8 @@ function App() {
 
   return (
     <>
-      {!edicioHorari && avisReserva}
-      {renderPantalla(state.pantalla, edicioHorari ? avisReserva : null)}
+      {!avisAlVisor && avisReserva}
+      {renderPantalla(state.pantalla, avisAlVisor ? avisReserva : null)}
     </>
   )
 }
@@ -91,15 +80,17 @@ function renderPantalla(pantalla, avisReserva) {
     case PANTALLAS.CALENDARI:
       return <Calendari />
     case PANTALLAS.VISOR_DIA:
-      return <VisorDia avisReserva={avisReserva} />
+      return <VisorDia key={pantalla} avisReserva={avisReserva} />
     case PANTALLAS.RESUM_DIA:
-      return <VisorDia resum />
+      return <VisorDia key={pantalla} resum />
     case PANTALLAS.RESUM_SETMANAL:
       return <ResumSetmanal />
     case PANTALLAS.EDITAR_CLIENT:
       return <Editar_Client />
     case PANTALLAS.EDITAR_TREBALLADOR:
       return <Editar_Treballador />
+    case PANTALLAS.EDITAR_TASQUES_TREBALLADOR:
+      return <EditarTasquesTreballador />
     case PANTALLAS.CREAR_TREBALLADOR:
       return <Crear_Treballador />
     case PANTALLAS.HORARI_TREBALLADOR:

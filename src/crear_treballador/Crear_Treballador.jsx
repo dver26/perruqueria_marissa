@@ -19,5 +19,5 @@ export default function CrearTreballador() {
     } })
   }
 
-  return <FormulariPersona treballador descripcio='Pas 1 de 2 · Dades personals i tasques que pot fer. Després configuraràs l’horari setmanal.' textGuardar='Guardar dades i continuar' onGuardat={handleGuardat} onCancelar={handleCancelar} />
+  return <FormulariPersona treballador textGuardar='Guardar i continuar a l’horari' onGuardat={handleGuardat} onCancelar={handleCancelar} />
 }

@@ -31,7 +31,7 @@ export function teDurada({ inici, fi }) {
   return fi > inici
 }
 
-function franjaDelDia({ fecha_inicio, fecha_fin }, dia) {
+export function franjaDelDia({ fecha_inicio, fecha_fin }, dia) {
   return {
     inici: fecha_inicio.slice(0, 10) < dia ? 0 : aMinuts(fecha_inicio.slice(11)),
     fi: !fecha_fin || fecha_fin.slice(0, 10) > dia ? minutsDia : aMinuts(fecha_fin.slice(11))

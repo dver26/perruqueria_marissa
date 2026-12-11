@@ -25,6 +25,9 @@
 .confirmacio-text { color: #625c69; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
 .confirmacio-text p { margin: 0 0 .75rem; }
 .confirmacio-text strong { color: #30283f; font-weight: 600; }
+.confirmacio-ampla { width: min(680px, calc(100% - 2rem)); }
+.confirmacio-ampla h2 { font-size: clamp(1.45rem, 3.5vw, 1.9rem); }
+.confirmacio-ampla .confirmacio-text { font-size: 1.075rem; }
 .confirmacio-error { padding: .75rem; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: .95rem; }
 .confirmacio-botons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
 .confirmacio button {
@@ -46,6 +49,7 @@
 @media (max-width: 480px) {
   .confirmacio-contingut { padding: 1.5rem; }
   .confirmacio-botons button { flex: 1; }
+  .confirmacio-ampla .confirmacio-botons { display: grid; }
 }
 @media (prefers-reduced-motion: reduce) {
   .confirmacio button { transition: none; }

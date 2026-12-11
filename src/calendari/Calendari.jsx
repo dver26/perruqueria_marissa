@@ -5,11 +5,13 @@ import interactionPlugin from '@fullcalendar/interaction'
 import caLocale from '@fullcalendar/core/locales/ca'
 
 import './Calendari.css'
+import Confirmacio from '../components/Confirmacio.jsx'
 import { useAppContext } from '../context/useAppContext'
 import SelectorTreballadora from '../resums/SelectorTreballadora.jsx'
 import { ACTIONS, PANTALLAS, RESERVA_BUIDA, TORNS } from '../utils/consts.js'
 import { formatDataLocal, percentatgeOcupat } from '../utils/jornades.js'
 import { useJornades } from '../utils/useJornades.js'
+import { diaActualReserva } from '../utils/reserva.js'
 
 const nivellsCarrega = [
   { nom: 'Poca', maxim: 24, classe: 'carrega-baixa' },
@@ -22,6 +24,11 @@ const senseHorari = 'carrega-sense-horari'
 function Calendari({ inici = false }) {
   const { state, dispatch } = useAppContext()
   const [rang, setRang] = useState(null)
+  const [avisDiaPassat, setAvisDiaPassat] = useState(false)
+  const diaMinim = formatDataLocal.format(diaActualReserva())
+  const dataDesada = inici ? state.dataCalendariInici : state.data
+  const diaDesat = dataDesada ? formatDataLocal.format(dataDesada) : undefined
+  const diaInicial = !inici && (!diaDesat || diaDesat < diaMinim) ? diaMinim : diaDesat
   const { resultat, error } = useJornades(rang?.inici, rang?.nombreDies, TORNS.INDIFERENT, { perData: inici })
   const treballadores = resultat?.treballadores ?? []
   const idDesat = inici ? state.idTreballadoraCalendari : null
@@ -40,6 +47,10 @@ function Calendari({ inici = false }) {
   }
 
   const obrirDia = (data) => {
+    if (!inici && data < diaActualReserva()) {
+      setAvisDiaPassat(true)
+      return
+    }
     dispatch({
       type: ACTIONS.ACTUALITZAR,
       payload: inici
@@ -51,7 +62,8 @@ function Calendari({ inici = false }) {
   const canviarRang = ({ start, startStr, endStr }) => {
     // Els límits són dies de calendari, també quan canvia l’hora d’estiu.
     const nombreDies = (Date.parse(endStr.slice(0, 10)) - Date.parse(startStr.slice(0, 10))) / 86400000
-    setRang({ inici: start, nombreDies })
+    setRang(anterior => anterior?.inici.getTime() === start.getTime() && anterior.nombreDies === nombreDies
+      ? anterior : { inici: start, nombreDies })
   }
 
   return (
@@ -67,7 +79,7 @@ function Calendari({ inici = false }) {
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin]}
           initialView='dayGridMonth'
-          initialDate={inici ? state.dataCalendariInici : state.data}
+          initialDate={diaInicial}
           locale={caLocale}
           firstDay={1}
           height='auto'
@@ -79,7 +91,9 @@ function Calendari({ inici = false }) {
             if (!jsEvent.target.closest('[data-navlink]')) obrirDia(date)
           }}
           dayCellClassNames={({ date }) => {
-            const percentatge = ocupacio.get(formatDataLocal.format(date))
+            const dia = formatDataLocal.format(date)
+            if (!inici && dia < diaMinim) return 'dia-passat'
+            const percentatge = ocupacio.get(dia)
             if (percentatge === null) return senseHorari
             return nivellsCarrega.find(({ maxim }) => percentatge <= maxim)?.classe ?? ''
           }}
@@ -103,6 +117,10 @@ function Calendari({ inici = false }) {
         {error && <p className='calendari-estat' role='alert'>No s’ha pogut carregar l’ocupació.</p>}
         {!error && !resultat && <p className='calendari-estat' role='status'>Carregant l’ocupació…</p>}
       </section>
+      {avisDiaPassat && <Confirmacio titol='Aquesta data ja ha passat' textCancelar='Entesos'
+        onCancelar={() => setAvisDiaPassat(false)}>
+        <p>Tria avui o un dia posterior per reservar una hora.</p>
+      </Confirmacio>}
     </>
   )
 }

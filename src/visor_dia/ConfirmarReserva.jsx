@@ -2,13 +2,26 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Confirmacio from '../components/Confirmacio.jsx'
 import { useAppContext } from '../context/useAppContext.js'
 import { ACTIONS, PANTALLAS, RESERVA_BUIDA } from '../utils/consts.js'
-import { formatDataLocal, formatFranja, formatHora } from '../utils/jornades.js'
-import { cercarDiaDisponible, diesMaximCerca } from '../utils/reserva.js'
+import { formatDataLocal, formatFranja, formatHora, minutsDia } from '../utils/jornades.js'
+import { cancelarReserva, cercarDiaDisponible, diaActualReserva, diesMaximCerca, errorHoraPassada, minutMinimReserva } from '../utils/reserva.js'
 import { supabase } from '../utils/supabase.js'
 
-export default function ConfirmarReserva({ data, assignacions, pas, editantHorari, inicisImmediats = [], onTriarFranja, onDesfer, onCanviarDia }) {
+function indicacioPas({ opcions, iniciLimit }) {
+  if (iniciLimit !== null && iniciLimit < minutsDia) {
+    const horaLimit = formatHora(iniciLimit)
+    return opcions.length
+      ? ` · Tria una hora en verd fins a les ${horaLimit}.`
+      : ` · No hi ha cap hora disponible fins a les ${horaLimit}. Desfés l’última selecció per provar una altra hora.`
+  }
+  return opcions.length
+    ? ' · Tria una hora en verd.'
+    : ' · No hi ha hores disponibles per a aquesta tasca. Pots canviar de dia o desfer l’última selecció.'
+}
+
+export default function ConfirmarReserva({ data, assignacions, pas, provaHoraOriginal, minutMinim, seleccioCaducada, onTriarAltraHora, inicisImmediats = [], onTriarFranja, onDesfer, onReiniciar, onCanviarDia, onActualitzarHora }) {
   const { state, dispatch } = useAppContext()
   const [error, setError] = useState('')
+  const [horaOriginalOcupada, setHoraOriginalOcupada] = useState(false)
   const [cercant, setCercant] = useState('')
   const [citaGuardada, setCitaGuardada] = useState(null)
   const [observacions, setObservacions] = useState('')
@@ -18,7 +31,10 @@ export default function ConfirmarReserva({ data, assignacions, pas, editantHorar
   const enviant = useRef(false)
   const cerca = useRef(null)
   const configuracio = state.configuracioReserva
-  const complet = configuracio.tasques.length > 0 && assignacions.length === configuracio.tasques.length
+  const complet = !seleccioCaducada && configuracio.tasques.length > 0 && assignacions.length === configuracio.tasques.length
+  const mantenintHora = Boolean(provaHoraOriginal?.assignacions) && !horaOriginalOcupada
+  const horaOriginalPassada = provaHoraOriginal?.inici < minutMinim
+  const cercarAltresDies = pas && (!pas.opcions.length || (state.tasquesCitaOriginal && !assignacions.length))
   const grupsInicis = [
     { etiqueta: 'A continuació', franges: inicisImmediats.filter(({ despresDelPas }) => despresDelPas) },
     { etiqueta: 'Just després d’una cita', franges: inicisImmediats.filter(({ despresDelPas }) => !despresDelPas) }
@@ -67,6 +83,11 @@ export default function ConfirmarReserva({ data, assignacions, pas, editantHorar
   async function confirmar(event) {
     event.preventDefault()
     if (!complet || citaGuardada || enviant.current) return
+    if (assignacions[0].inici < minutMinimReserva(data)) {
+      setError(errorHoraPassada)
+      onActualitzarHora()
+      return
+    }
     enviant.current = true
     setError('')
     dispatch({ type: ACTIONS.ACTUALITZAR, payload: { guardantReserva: true } })
@@ -88,7 +109,13 @@ export default function ConfirmarReserva({ data, assignacions, pas, editantHorar
     } catch (error) {
       console.error('Error desant la cita:', error)
       if (error.code === 'PGRST202') setError('Cal activar la gestió de cites a Supabase.')
-      else if (error.code === 'P0001') setError(error.message)
+      else if (error.code === 'P0001' && error.message === errorHoraPassada) {
+        setError(errorHoraPassada)
+        if (mantenintHora) setHoraOriginalOcupada(true)
+        onActualitzarHora()
+      } else if (error.code === 'P0001' && mantenintHora && error.message.startsWith('La franja ja no està disponible.')) {
+        setHoraOriginalOcupada(true)
+      } else if (error.code === 'P0001') setError(error.message)
       else setError('No s’ha pogut verificar si s’ha desat. Torna-ho a provar amb la mateixa selecció.')
       dispatch({ type: ACTIONS.ACTUALITZAR, payload: { guardantReserva: false } })
     } finally {
@@ -130,30 +157,57 @@ export default function ConfirmarReserva({ data, assignacions, pas, editantHorar
     </div>
   ))
 
+  if (provaHoraOriginal) {
+    function buscarAltraHora() {
+      setError('')
+      onTriarAltraHora(horaOriginalOcupada)
+    }
+
+    return (
+      <Confirmacio ampla
+        titol={horaOriginalPassada ? 'L’hora original ja ha passat'
+          : mantenintHora ? 'Es pot mantenir el dia i l’hora' : 'La nova durada no hi cap a l’hora original'}
+        confirmar={mantenintHora ? 'Acceptar i desar' : 'Buscar una altra hora'}
+        alternativa={mantenintHora ? { etiqueta: 'Buscar una altra hora', onClick: buscarAltraHora } : undefined}
+        textCancelar='Deixar la cita com està' ocupat={state.guardantReserva} error={error}
+        onConfirmar={mantenintHora ? confirmar : buscarAltraHora} onCancelar={() => cancelarReserva(state, dispatch)}>
+        {mantenintHora ? (
+          <p>Amb la nova durada, la cita començarà a les <strong>{formatHora(assignacions[0].inici)}</strong> i acabarà a les <strong>{formatHora(assignacions.at(-1).fi)}</strong>, el mateix dia.</p>
+        ) : (
+          <p>{!horaOriginalPassada && Number.isInteger(provaHoraOriginal.inici) && <>L’hora de les <strong>{formatHora(provaHoraOriginal.inici)}</strong> no està disponible amb la nova durada. </>}
+            Pots mirar altres hores o deixar la cita com està.</p>
+        )}
+      </Confirmacio>
+    )
+  }
+
   return (
     <form className='visor-confirmar-reserva' onSubmit={confirmar}>
       <p className='visor-pas-reserva' role='status'>
         {pas && <><strong>Tasca {pas.index + 1} de {configuracio.tasques.length} · {pas.tasca.nom} ({pas.tasca.minuts} min)</strong>
-          <span>{pas.opcions.length
-            ? editantHorari ? ' · Tria una franja.' : ' Clica una franja de l’horari. La tasca començarà a l’inici de la franja.'
-            : ' Cap franja disponible per a aquesta tasca. Pots desfer l’última selecció o canviar de dia.'}</span></>}
+          <span>{indicacioPas(pas)}</span></>}
         {complet && 'Totes les tasques estan assignades.'}
-        {!pas && !complet && 'Aquest servei necessita almenys una tasca assignada a una treballadora.'}
+        {seleccioCaducada && 'L’hora que havies triat ja ha passat. Torna a començar per triar una hora disponible.'}
+        {!pas && !complet && !seleccioCaducada && 'Aquest servei necessita almenys una tasca assignada a una treballadora.'}
       </p>
-      {editantHorari ? dreceresHoraries.length > 0 && <details className='visor-dreceres-horaries'>
+      {dreceresHoraries.length > 0 && <details className='visor-dreceres-horaries'>
         <summary>Inicis immediats</summary>
         {dreceresHoraries}
-      </details> : dreceresHoraries}
+      </details>}
       {assignacions.length > 0 && <p className='visor-tasques-triades'>
-        {assignacions.map((franja, index) => (
-          <span key={index}>{configuracio.tasques[index].nom} {formatFranja(franja)}</span>
+        {assignacions.map((franja) => (
+          <span key={franja.tarea_id}>{configuracio.tasques.find(({ id }) => id === franja.tarea_id)?.nom} {formatFranja(franja)}</span>
         ))}
       </p>}
-      {assignacions.length > 0 && <button type='button' disabled={state.guardantReserva || Boolean(cercant)} onClick={() => { setError(''); onDesfer() }}>Desfer l’última selecció</button>}
-      {pas && !pas.opcions.length && (
+      {seleccioCaducada
+        ? <button type='button' disabled={state.guardantReserva} onClick={() => { setError(''); onReiniciar() }}>Tornar a començar</button>
+        : assignacions.length > 0 && <button type='button' disabled={state.guardantReserva || Boolean(cercant)} onClick={() => { setError(''); onDesfer() }}>Desfer l’última selecció</button>}
+      {cercarAltresDies && (
         <>
-          <button type='button' disabled={Boolean(cercant)} onClick={() => cercar('anterior')}>Anterior disponible</button>
-          <button type='button' disabled={Boolean(cercant)} onClick={() => cercar('seguent')}>Següent disponible</button>
+          {formatDataLocal.format(data) > formatDataLocal.format(diaActualReserva()) && (
+            <button type='button' disabled={Boolean(cercant)} onClick={() => cercar('anterior')}>Buscar un dia anterior</button>
+          )}
+          <button type='button' disabled={Boolean(cercant)} onClick={() => cercar('seguent')}>Buscar un dia posterior</button>
         </>
       )}
       {complet && <button type='submit' disabled={state.guardantReserva}>

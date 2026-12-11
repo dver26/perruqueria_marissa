@@ -12,10 +12,15 @@
 .formulari-persona h2 { margin: 0 0 .5rem; font-size: 1.3rem; color: #333; }
 .formulari-persona-camps { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .formulari-persona fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+.formulari-persona-tasques { max-width: 580px; }
 .formulari-persona label { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; font-weight: 600; color: #555; }
 .formulari-persona input, .formulari-persona textarea { padding: .5rem .8rem; border: 1px solid #ccc; border-radius: 6px; font: inherit; box-sizing: border-box; width: 100%; }
 .formulari-persona textarea { resize: vertical; min-height: 70px; }
-.tasques-treballador h3 { margin: 0; font-size: 1rem; }
+.tasques-treballador-capcalera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .85rem; }
+.tasques-treballador-capcalera p { margin: 0; }
+.formulari-persona .boto-seleccionar-tasques { padding: .5rem .85rem; border: 1px solid #d5c9e6; background: #f3edfa; color: #4a3268; }
+.formulari-persona .boto-seleccionar-tasques:enabled:hover { background: #e8ddf5; }
+.formulari-persona .boto-seleccionar-tasques:disabled { cursor: default; }
 .tasques-treballador p { font-weight: 400; }
 .formulari-persona .tasques-treballador fieldset { border: 1px solid #ccc; border-radius: 6px; padding: .8rem; margin-bottom: .8rem; gap: .4rem; }
 .tasques-treballador legend { font-weight: 600; padding-inline: .3rem; }

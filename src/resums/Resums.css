@@ -65,13 +65,13 @@
   display: grid;
   gap: 0.1rem;
   padding: 0.4rem 0.6rem;
-  border-left: 3px solid #a62947;
+  border-inline-start: 3px solid var(--color-cita, var(--color-ocupada));
   border-radius: 0.35rem;
-  background: #fbf2f5;
+  background: color-mix(in srgb, var(--color-cita, var(--color-ocupada)) 24%, white);
   font-size: 0.75rem;
 }
 
-.visor-feines time { color: #8d223d; font-variant-numeric: tabular-nums; }
+.visor-feines time { font-variant-numeric: tabular-nums; }
 .visor-feines li > span { color: #665a78; font-size: 0.7rem; }
 .visor-feines li > .visor-feina-client { color: #453655; font-weight: 600; }
 .visor-feina-observacions { white-space: pre-wrap; overflow-wrap: anywhere; }
